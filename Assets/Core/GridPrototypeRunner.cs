@@ -108,6 +108,9 @@ public class GridPrototypeRunner : MonoBehaviour
         {
             for (int y = 0; y < grid.Height; y++)
             {
+                if (branching && grid.IsBlocked(x,y) && grid.GetWallObject(x,y)==null &&
+                    grid.IsBlocked(x-1,y) && grid.IsBlocked(x+1,y) &&
+                    grid.IsBlocked(x,y-1) && grid.IsBlocked(x,y+1)) continue;
                 int tileHash = RoomAtmosphere.TileHash(x, y);
                 string floorAsset = ((uint)tileHash % 5u) == 0 ? "floor-slate" : "floor-quiet";
                 SpriteRenderer tile = MakeSprite(floorAsset, "Floor " + x + "," + y, 0);
@@ -120,7 +123,7 @@ public class GridPrototypeRunner : MonoBehaviour
                 bool edge = branching ? grid.IsBlocked(x,y) : seam || x == 0 || y == 0 || x == grid.Width - 1 || y == grid.Height - 1;
                 if (!edge) continue;
                 bool corner = (x == 0 || x == grid.Width - 1) && (y == 0 || y == grid.Height - 1);
-                SpriteRenderer wall = MakeSprite(branching ? "wall-slate" : corner ? "wall-corner" : "wall-edge", "Wall " + x + "," + y, 1);
+                SpriteRenderer wall = MakeSprite(corner ? "wall-corner" : "wall-edge", "Wall " + x + "," + y, 1);
                 Fit(wall, x, y, 1, 1, 1f);
                 int angle = corner ? (x == 0 ? (y == 0 ? 90 : 0) : (y == 0 ? 180 : 270)) :
                     (seam || y == grid.Height - 1 ? 0 : y == 0 ? 180 : x == 0 ? 90 : 270);
