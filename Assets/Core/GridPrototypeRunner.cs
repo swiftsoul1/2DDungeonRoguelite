@@ -18,6 +18,7 @@ public class GridPrototypeRunner : MonoBehaviour
     private bool generated;
     private bool branching;
     private int seed = 12345;
+    private int roomCount = 4;
     private bool rangedEnemy;
     private bool targeting;
     private string feedback = "";
@@ -91,7 +92,7 @@ public class GridPrototypeRunner : MonoBehaviour
         inventoryOpen = false;
         targeting = false;
         inventoryScroll = Vector2.zero;
-        try { setup = branching ? TestRoomSetup.CreateBranching(seed) : generated ? ProceduralDungeon.Create(seed) : TestRoomSetup.Create(largeEnemy, rangedEnemy, true); loadError = null; }
+        try { setup = branching ? TestRoomSetup.CreateBranching(seed, roomCount) : generated ? ProceduralDungeon.Create(seed, roomCount) : TestRoomSetup.Create(largeEnemy, rangedEnemy, true); loadError = null; }
         catch (Exception exception)
         {
             loadError = "The test room could not be assembled. Check the Console for details.";
@@ -409,6 +410,17 @@ public class GridPrototypeRunner : MonoBehaviour
     {
         Rect panel = OptionsRect;
         GUI.Box(panel, generated ? "G linear / B branch / T test" : "Test room / G generate");
+        if (generated)
+        {
+            GUI.Label(new Rect(panel.x+10,panel.y+28,198,30),"Rooms: "+roomCount,labelStyle);
+            if(GUI.Button(new Rect(panel.x+10,panel.y+60,95,36),"- room",buttonStyle)) { roomCount=Mathf.Max(2,roomCount-1); BuildRoom(); }
+            if(GUI.Button(new Rect(panel.x+113,panel.y+60,95,36),"+ room",buttonStyle)) { roomCount=Mathf.Min(12,roomCount+1); BuildRoom(); }
+            if(GUI.Button(new Rect(panel.x+10,panel.y+102,198,36),"New seed",buttonStyle)) { seed=unchecked(seed+1); BuildRoom(); }
+            if(GUI.Button(new Rect(panel.x+10,panel.y+144,198,36),branching?"Linear layout":"Branching layout",buttonStyle)) { branching=!branching; BuildRoom(); }
+            if(GUI.Button(new Rect(panel.x+10,panel.y+186,95,36),"Zoom +",buttonStyle)) AdjustZoom(-0.5f);
+            if(GUI.Button(new Rect(panel.x+113,panel.y+186,95,36),"Zoom -",buttonStyle)) AdjustZoom(0.5f);
+            return;
+        }
         if (GUI.Button(new Rect(panel.x + 10, panel.y + 28, 198, 36), setup.Player.FootprintWidth == 1 ?
             "Grow hero to 2x2" : "Restore hero size", buttonStyle))
         {
