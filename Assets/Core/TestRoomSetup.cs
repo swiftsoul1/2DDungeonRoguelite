@@ -89,4 +89,62 @@ public class TestRoomSetup
         });
         return setup;
     }
+
+    public static TestRoomSetup CreateGenerated(int seed, int roomCount)
+    {
+        if (roomCount < 2 || roomCount > 12) throw new ArgumentOutOfRangeException(nameof(roomCount));
+        var random = new Random(seed);
+        var setup = new TestRoomSetup();
+        setup.Connected = true;
+        setup.Room = new Room(1, 12, roomCount * 9 + 1);
+        var grid = setup.Room.Grid;
+        for (int x = 0; x < grid.Width; x++)
+            for (int y = 0; y < grid.Height; y++)
+                grid.TrySetBlocked(x, y, x == 0 || x == grid.Width - 1 || y % 9 == 0);
+        setup.Player = new Player("Hero", 4, 2, 30, 5);
+        if (!grid.TryAdd(setup.Player)) throw new InvalidOperationException("Player placement failed.");
+        var roster = new List<Enemy>();
+        for (int i = 0; i < roomCount; i++)
+        {
+            int bottom = i * 9;
+            var area = new DungeonArea(i + 1, bottom + 1, bottom + 8, i == 0);
+            setup.areas.Add(area);
+            bool ranged = random.Next(2) == 0;
+            var enemy = new Enemy(ranged ? "Skeletal archer" : "Bone-club skeleton",
+                random.Next(6, 10), bottom + random.Next(5, 8), 10 + i * 2, 3, attackRange: ranged ? 5 : 1);
+            setup.Room.AddNPC(enemy);
+            roster.Add(enemy);
+            area.AddEnemy(enemy);
+            if (i == 0) setup.Enemy = enemy;
+            if (i == 1) setup.SecondEnemy = enemy;
+            var loot = new List<InventoryItem>();
+            if (i == 0)
+            {
+                loot.Add(new Weapon("weapon.copper_blade", "Copper-edged blade", 6, 2));
+                loot.Add(new Armor("armor.iron_vest", "Iron vest", 2));
+            }
+            loot.Add(new Consumable("consumable.healing_draught", "Healing draught", 8, 2));
+            var chest = new Chest("Supply chest " + (i + 1), 2, bottom + 2, loot);
+            setup.Room.AddProp(chest);
+            if (i == 0) setup.Chest = chest;
+            if (i == 1) setup.SecondChest = chest;
+            setup.Room.AddProp(new BlockingProp("Storage crate", random.Next(7, 10), bottom + 3));
+            var lamp = new WallProp("Violet lamp", 0, bottom + 4, WallFacing.West);
+            if (!grid.TryMount(lamp)) throw new InvalidOperationException("Lamp placement failed.");
+            setup.lamps.Add(lamp);
+            if (i < roomCount - 1)
+            {
+                var door = new Door("Door " + (i + 1), random.Next(3, 8), bottom + 9, WallFacing.North, 2);
+                if (!grid.TryMount(door)) throw new InvalidOperationException("Door placement failed.");
+                if (i == 0) setup.Door = door;
+            }
+        }
+        setup.Encounter = new GridEncounter(grid, setup.Player, roster, enemy => {
+            foreach (DungeonArea area in setup.areas) area.Observe(setup.Player);
+            foreach (DungeonArea area in setup.areas)
+                if (area.Owns(enemy)) return area.Awakened;
+            return false;
+        });
+        return setup;
+    }
 }
