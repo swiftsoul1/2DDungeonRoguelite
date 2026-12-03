@@ -4,6 +4,9 @@ using System.Collections.Generic;
 // Shared by the playable scene and integration checks: one authored test layout.
 public class TestRoomSetup
 {
+    public int ExitX { get; private set; }
+    public int ExitY { get; private set; }
+    public bool CanDescend { get { return Encounter != null && Encounter.IsOver && Player.IsAlive && Player.XPos == ExitX && Player.YPos == ExitY; } }
     public Room Room { get; private set; }
     public Player Player { get; private set; }
     public Enemy Enemy { get; private set; }
@@ -90,7 +93,7 @@ public class TestRoomSetup
         return setup;
     }
 
-    public static TestRoomSetup CreateGenerated(int seed, int roomCount)
+    public static TestRoomSetup CreateGenerated(int seed, int roomCount, int floor = 1)
     {
         if (roomCount < 2 || roomCount > 12) throw new ArgumentOutOfRangeException(nameof(roomCount));
         var random = new Random(seed);
@@ -111,11 +114,12 @@ public class TestRoomSetup
         {
             var chamber = layout.Chambers[i];
             int bottom = chamber.Bottom;
+            if(i==roomCount-1) { setup.ExitX=4; setup.ExitY=bottom+4; }
             var area = new DungeonArea(i + 1, bottom + 1, chamber.Top - 1, i == 0);
             setup.areas.Add(area);
             bool ranged = random.Next(2) == 0;
             var enemy = new Enemy(ranged ? "Skeletal archer" : "Bone-club skeleton",
-                random.Next(6, 10), random.Next(bottom + 5, chamber.Top), 10 + i * 2, 3, attackRange: ranged ? 5 : 1);
+                random.Next(6, 10), random.Next(bottom + 5, chamber.Top), 10 + i * 2 + Math.Min(30, Math.Max(0,floor-1))*2, 3 + Math.Min(10,Math.Max(0,floor-1)), attackRange: ranged ? 5 : 1);
             setup.Room.AddNPC(enemy);
             roster.Add(enemy);
             area.AddEnemy(enemy);
@@ -152,7 +156,7 @@ public class TestRoomSetup
         return setup;
     }
 
-    public static TestRoomSetup CreateBranching(int seed, int count = 4)
+    public static TestRoomSetup CreateBranching(int seed, int count = 4, int floor = 1)
     {
         var layout = new BranchingDungeonLayout(seed, count);
         var random = new Random(seed);
@@ -183,10 +187,11 @@ public class TestRoomSetup
         {
             var c=layout.Chambers[i];
             int x=(c.X-minX)*stride,y=(c.Y-minY)*stride;
+            if(i==count-1) { setup.ExitX=x+4; setup.ExitY=y+4; }
             var area=new DungeonArea(i+1,x+1,x+8,y+1,y+8,i==0);
             setup.areas.Add(area);
             bool ranged=random.Next(2)==0;
-            var enemy=new Enemy(ranged?"Skeletal archer":"Bone-club skeleton",x+random.Next(5,8),y+6,10+i*2,3,attackRange:ranged?5:1);
+            var enemy=new Enemy(ranged?"Skeletal archer":"Bone-club skeleton",x+random.Next(5,8),y+6,10+i*2+Math.Min(30,Math.Max(0,floor-1))*2,3+Math.Min(10,Math.Max(0,floor-1)),attackRange:ranged?5:1);
             setup.Room.AddNPC(enemy); roster.Add(enemy); area.AddEnemy(enemy);
             if(i==0) setup.Enemy=enemy;
             if(i==1) setup.SecondEnemy=enemy;
