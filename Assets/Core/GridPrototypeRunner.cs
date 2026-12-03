@@ -20,6 +20,7 @@ public class GridPrototypeRunner : MonoBehaviour
     private int seed = 12345;
     private int roomCount = 4;
     private int floorNumber = 1;
+    private InventoryItem pendingDiscard;
     private bool rangedEnemy;
     private bool targeting;
     private string feedback = "";
@@ -94,6 +95,7 @@ public class GridPrototypeRunner : MonoBehaviour
         inventoryOpen = false;
         targeting = false;
         inventoryScroll = Vector2.zero;
+        pendingDiscard = null;
         try { setup = branching ? TestRoomSetup.CreateBranching(seed, roomCount, floorNumber) : generated ? TestRoomSetup.CreateGenerated(seed, roomCount, floorNumber) : TestRoomSetup.Create(largeEnemy, rangedEnemy, true); if (previous != null) setup.Player.CarryProgressFrom(previous); loadError = null; }
         catch (Exception exception)
         {
@@ -196,7 +198,7 @@ public class GridPrototypeRunner : MonoBehaviour
     private void Update()
     {
         if (encounter == null) return;
-        if (Input.GetKeyDown(KeyCode.I)) { targeting = false; inventoryOpen = !inventoryOpen; return; }
+        if (Input.GetKeyDown(KeyCode.I)) { pendingDiscard = null; targeting = false; inventoryOpen = !inventoryOpen; return; }
         if (Input.GetKeyDown(KeyCode.R)) { BuildRoom(); return; }
         if (Input.GetKeyDown(KeyCode.G)) { branching = false; generated = true; seed = unchecked(seed + 1); BuildRoom(); return; }
         if (Input.GetKeyDown(KeyCode.N) && generated && encounter != null && setup.CanDescend) { floorNumber++; seed = unchecked(seed + 1); BuildRoom(setup.Player); return; }
@@ -204,7 +206,7 @@ public class GridPrototypeRunner : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.T)) { branching = false; generated = false; BuildRoom(); return; }
         if (inventoryOpen)
         {
-            if (Input.GetKeyDown(KeyCode.Escape)) inventoryOpen = false;
+            if (Input.GetKeyDown(KeyCode.Escape)) { inventoryOpen = false; pendingDiscard = null; }
             return;
         }
         if (AnimationBusy) return;
@@ -386,7 +388,7 @@ public class GridPrototypeRunner : MonoBehaviour
     {
         Rect panel = new Rect(UiWidth * 0.5f - 310, UiHeight * 0.5f - 230, 620, 460);
         GUI.Box(panel, "INVENTORY  " + setup.Player.Inventory.Items.Count + "/" + setup.Player.Inventory.Capacity);
-        if (GUI.Button(new Rect(panel.x + 510, panel.y + 8, 100, 30), "Close (I)", buttonStyle)) inventoryOpen = false;
+        if (GUI.Button(new Rect(panel.x + 510, panel.y + 8, 100, 30), "Close (I)", buttonStyle)) { inventoryOpen = false; pendingDiscard = null; }
         GUI.Label(new Rect(panel.x + 15, panel.y + 40, 585, 50),
             "Weapon: " + (setup.Player.EquippedWeapon == null ? "none (" + setup.Player.BaseAttackDamage + " damage)" : setup.Player.EquippedWeapon.Name) +
             "\nArmor: " + (setup.Player.EquippedArmor == null ? "none" : setup.Player.EquippedArmor.Name) + "  /  total defense " + setup.Player.Armor,
@@ -404,7 +406,11 @@ public class GridPrototypeRunner : MonoBehaviour
             GUI.enabled = previous && setup.Player.IsAlive && !equipped && !AnimationBusy;
             if (GUI.Button(new Rect(340, y + 10, 110, 38), equipped ? "Equipped" : item is Consumable ? "Use" : "Equip", buttonStyle))
                 encounter.TryUseItem(item);
-            if (GUI.Button(new Rect(455, y + 10, 100, 38), "Discard", buttonStyle)) encounter.TryDiscardItem(item);
+            if (GUI.Button(new Rect(455, y + 10, 100, 38), pendingDiscard == item ? "Confirm" : "Discard", buttonStyle))
+            {
+                if (pendingDiscard == item) { encounter.TryDiscardItem(item); pendingDiscard = null; }
+                else pendingDiscard = item;
+            }
             GUI.enabled = previous;
         }
         if (items.Count == 0) GUI.Label(new Rect(5, 12, 550, 70), "Your inventory is empty. Search the supply chest to find equipment.", labelStyle);
