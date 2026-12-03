@@ -15,6 +15,8 @@ public class GridPrototypeRunner : MonoBehaviour
     private readonly Dictionary<WallProp, SpriteRenderer> fixtures = new Dictionary<WallProp, SpriteRenderer>();
     private readonly Dictionary<string, Sprite> art = new Dictionary<string, Sprite>();
     private bool largeEnemy;
+    private bool generated;
+    private int seed = 12345;
     private bool rangedEnemy;
     private bool targeting;
     private string feedback = "";
@@ -88,7 +90,7 @@ public class GridPrototypeRunner : MonoBehaviour
         inventoryOpen = false;
         targeting = false;
         inventoryScroll = Vector2.zero;
-        try { setup = TestRoomSetup.Create(largeEnemy, rangedEnemy, true); }
+        try { setup = generated ? ProceduralDungeon.Create(seed) : TestRoomSetup.Create(largeEnemy, rangedEnemy, true); loadError = null; }
         catch (Exception exception)
         {
             loadError = "The test room could not be assembled. Check the Console for details.";
@@ -108,7 +110,7 @@ public class GridPrototypeRunner : MonoBehaviour
                 Fit(tile, x, y, 1, 1, 1f);
                 tile.transform.rotation = Quaternion.Euler(0, 0, ((uint)tileHash % 4u) * 90);
                 cells.Add(new Vector2Int(x, y), tile);
-                bool seam = setup.Connected && y == 9;
+                bool seam = setup.Connected && y > 0 && y % 9 == 0 && y < grid.Height - 1;
                 bool edge = seam || x == 0 || y == 0 || x == grid.Width - 1 || y == grid.Height - 1;
                 if (!edge) continue;
                 bool corner = (x == 0 || x == grid.Width - 1) && (y == 0 || y == grid.Height - 1);
@@ -121,27 +123,21 @@ public class GridPrototypeRunner : MonoBehaviour
             }
         }
         characters.Add(setup.Player, MakeSprite("player-idle", "Hero", 10));
-        characters.Add(setup.Enemy, MakeSprite("sentinel-idle", "Sentinel", 10));
-        AttachEnemyAnimation(setup.Enemy);
-        if (setup.SecondEnemy != null)
+        foreach (Enemy enemy in encounter.Enemies)
         {
-            characters.Add(setup.SecondEnemy, MakeSprite("sentinel-idle", "Chamber Archer", 10));
-            AttachEnemyAnimation(setup.SecondEnemy);
+            characters.Add(enemy, MakeSprite("sentinel-idle", enemy.Name, 10));
+            AttachEnemyAnimation(enemy);
         }
-        fixtures.Add(setup.Door, MakeSprite("door-closed", "North Door", 8));
-        fixtures.Add(setup.Bookcase, MakeSprite("bookcase", "Bookcase", 8));
-        foreach (WallProp lamp in setup.Lamps)
-            fixtures.Add(lamp, MakeSprite("violet-lamp", "Violet Wall Lamp", 8));
+        foreach (WallProp fixture in grid.WallObjects)
+            fixtures.Add(fixture, MakeSprite(fixture is Door ? "door-closed" :
+                fixture == setup.Bookcase ? "bookcase" : "violet-lamp", fixture.Name, 8));
         foreach (PropObject prop in setup.Room.Props)
             floorProps.Add(prop, MakeSprite(prop is Chest ? "chest-closed" : "crate", prop.Name, 7));
-        SpriteRenderer emblem = MakeSprite("rune-decal", "Broken Ring Floor Inlay", 1);
-        Fit(emblem, 5, 4, 2, 2, 0.95f);
-        emblem.color = new Color(0.8f, 0.75f, 0.85f, 0.38f);
-        if (setup.Connected)
+        foreach (DungeonArea area in setup.Areas)
         {
-            SpriteRenderer secondEmblem = MakeSprite("rune-decal", "Chamber Inlay", 1);
-            Fit(secondEmblem, 5, 14, 2, 2, 0.95f);
-            secondEmblem.color = emblem.color;
+            SpriteRenderer emblem = MakeSprite("rune-decal", "Chamber Inlay", 1);
+            Fit(emblem, 5, area.MinY + 3, 2, 2, 0.95f);
+            emblem.color = new Color(0.8f, 0.75f, 0.85f, 0.38f);
         }
         atmosphere = new RoomAtmosphere(visualRoot, setup);
         feedback = "";
@@ -187,6 +183,8 @@ public class GridPrototypeRunner : MonoBehaviour
         if (encounter == null) return;
         if (Input.GetKeyDown(KeyCode.I)) { targeting = false; inventoryOpen = !inventoryOpen; return; }
         if (Input.GetKeyDown(KeyCode.R)) { BuildRoom(); return; }
+        if (Input.GetKeyDown(KeyCode.G)) { generated = true; seed = unchecked(seed + 1); BuildRoom(); return; }
+        if (Input.GetKeyDown(KeyCode.T)) { generated = false; BuildRoom(); return; }
         if (inventoryOpen)
         {
             if (Input.GetKeyDown(KeyCode.Escape)) inventoryOpen = false;
@@ -332,12 +330,14 @@ public class GridPrototypeRunner : MonoBehaviour
 
     private void DrawStatus()
     {
-        string location = setup.Player.YPos >= 10 ? "CHAMBER 2" : setup.Player.YPos >= 9 ? "CONNECTING DOORWAY" : "CHAMBER 1";
+        DungeonArea localArea = null;
+        foreach (DungeonArea area in setup.Areas) if (area.Contains(setup.Player)) { localArea = area; break; }
+        string location = (localArea == null ? "CONNECTING DOORWAY" : "CHAMBER " + localArea.Id) + (generated ? " / Seed " + seed : "");
         GUI.Box(StatusRect, location);
         GUI.Label(new Rect(24, 42, 325, 26), "Hero " + setup.Player.CurrentHealth + "/" + setup.Player.MaxHealth +
             " HP   Armor " + setup.Player.Armor + "   Turn " + encounter.TurnNumber, labelStyle);
-        Enemy localEnemy = setup.Player.YPos >= 10 ? setup.SecondEnemy : setup.Enemy;
-        GUI.Label(new Rect(24, 70, 325, 26), localEnemy.IsAlive ? localEnemy.Name + " " + localEnemy.CurrentHealth +
+        Enemy localEnemy = localArea != null && localArea.Enemies.Count > 0 ? localArea.Enemies[0] : null;
+        GUI.Label(new Rect(24, 70, 325, 26), localEnemy != null && localEnemy.IsAlive ? localEnemy.Name + " " + localEnemy.CurrentHealth +
             "/" + localEnemy.MaxHealth + " HP" : "Chamber enemy defeated", labelStyle);
         GUI.Label(new Rect(24, 98, 325, 26), !setup.Player.IsAlive ? "DEFEATED — restart to try again" :
             targeting ? "AIM: green target valid; red blocked/out of range" : encounter.IsOver ? "ROOM CLEARED — keep exploring" : "YOUR TURN", labelStyle);
@@ -404,7 +404,7 @@ public class GridPrototypeRunner : MonoBehaviour
     private void DrawOptions()
     {
         Rect panel = OptionsRect;
-        GUI.Box(panel, "View and size tests");
+        GUI.Box(panel, generated ? "Generated / G new / T test" : "Test room / G generate");
         if (GUI.Button(new Rect(panel.x + 10, panel.y + 28, 198, 36), setup.Player.FootprintWidth == 1 ?
             "Grow hero to 2x2" : "Restore hero size", buttonStyle))
         {
