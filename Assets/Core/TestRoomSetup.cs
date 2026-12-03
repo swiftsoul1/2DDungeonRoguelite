@@ -93,6 +93,18 @@ public class TestRoomSetup
         return setup;
     }
 
+    private static InventoryItem GenerateReward(Random random, int floor)
+    {
+        int tier = Math.Min(10, Math.Max(0, floor - 1));
+        switch(random.Next(4))
+        {
+            case 0: return new Weapon("weapon.generated_blade", "Tempered blade", 6+tier, 2);
+            case 1: return new Armor("armor.generated_vest", "Reinforced vest", 2+tier/2);
+            case 2: return new Weapon("weapon.generated_bow", "Tempered bow", 4+tier, 1, 5);
+            default: return new Consumable("consumable.generated_draught", "Greater draught", 12+tier, 2);
+        }
+    }
+
     public static TestRoomSetup CreateGenerated(int seed, int roomCount, int floor = 1)
     {
         if (roomCount < 2 || roomCount > 12) throw new ArgumentOutOfRangeException(nameof(roomCount));
@@ -131,7 +143,7 @@ public class TestRoomSetup
                 loot.Add(new Weapon("weapon.copper_blade", "Copper-edged blade", 6, 2));
                 loot.Add(new Armor("armor.iron_vest", "Iron vest", 2));
             }
-            loot.Add(new Consumable("consumable.healing_draught", "Healing draught", 8, 2));
+            loot.Add(i == 0 ? (InventoryItem)new Consumable("consumable.healing_draught", "Healing draught", 8, 2) : GenerateReward(random, floor));
             var chest = new Chest("Supply chest " + (i + 1), 2, bottom + 2, loot);
             setup.Room.AddProp(chest);
             if (i == 0) setup.Chest = chest;
@@ -197,7 +209,7 @@ public class TestRoomSetup
             if(i==1) setup.SecondEnemy=enemy;
             var loot=new List<InventoryItem>();
             if(i==0) { loot.Add(new Weapon("weapon.copper_blade","Copper-edged blade",6,2)); loot.Add(new Weapon("weapon.shortbow","Copper shortbow",4,1,5)); loot.Add(new Armor("armor.iron_vest","Iron vest",2)); }
-            loot.Add(new Consumable("consumable.healing_draught","Healing draught",8,2));
+            loot.Add(i == 0 ? (InventoryItem)new Consumable("consumable.healing_draught","Healing draught",8,2) : GenerateReward(random, floor));
             var chest=new Chest("Supply chest "+(i+1),x+2,y+2,loot);
             setup.Room.AddProp(chest);
             if(i==0) setup.Chest=chest;
