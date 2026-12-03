@@ -94,7 +94,7 @@ public class GridPrototypeRunner : MonoBehaviour
         inventoryOpen = false;
         targeting = false;
         inventoryScroll = Vector2.zero;
-        try { setup = branching ? TestRoomSetup.CreateBranching(seed, roomCount) : generated ? ProceduralDungeon.Create(seed, roomCount) : TestRoomSetup.Create(largeEnemy, rangedEnemy, true); if (previous != null) setup.Player.CarryProgressFrom(previous); loadError = null; }
+        try { setup = branching ? TestRoomSetup.CreateBranching(seed, roomCount, floorNumber) : generated ? TestRoomSetup.CreateGenerated(seed, roomCount, floorNumber) : TestRoomSetup.Create(largeEnemy, rangedEnemy, true); if (previous != null) setup.Player.CarryProgressFrom(previous); loadError = null; }
         catch (Exception exception)
         {
             loadError = "The test room could not be assembled. Check the Console for details.";
@@ -130,6 +130,12 @@ public class GridPrototypeRunner : MonoBehaviour
                 wall.transform.rotation = Quaternion.Euler(0, 0, angle);
                 boundaries.Add(new Vector2Int(x, y), wall);
             }
+        }
+        if (generated)
+        {
+            var exitMarker = MakeSprite("rune-decal", "Floor exit", 3);
+            Fit(exitMarker, setup.ExitX, setup.ExitY, 1, 1, 0.9f);
+            exitMarker.color = Color.cyan;
         }
         characters.Add(setup.Player, MakeSprite("player-idle", "Hero", 10));
         foreach (Enemy enemy in encounter.Enemies)
@@ -193,7 +199,7 @@ public class GridPrototypeRunner : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.I)) { targeting = false; inventoryOpen = !inventoryOpen; return; }
         if (Input.GetKeyDown(KeyCode.R)) { BuildRoom(); return; }
         if (Input.GetKeyDown(KeyCode.G)) { branching = false; generated = true; seed = unchecked(seed + 1); BuildRoom(); return; }
-        if (Input.GetKeyDown(KeyCode.N) && generated && encounter != null && encounter.IsOver && setup.Player.IsAlive && setup.Areas[setup.Areas.Count-1].Contains(setup.Player)) { floorNumber++; seed = unchecked(seed + 1); BuildRoom(setup.Player); return; }
+        if (Input.GetKeyDown(KeyCode.N) && generated && encounter != null && setup.CanDescend) { floorNumber++; seed = unchecked(seed + 1); BuildRoom(setup.Player); return; }
         if (Input.GetKeyDown(KeyCode.B)) { branching = true; generated = true; seed = unchecked(seed + 1); BuildRoom(); return; }
         if (Input.GetKeyDown(KeyCode.T)) { branching = false; generated = false; BuildRoom(); return; }
         if (inventoryOpen)
@@ -351,7 +357,7 @@ public class GridPrototypeRunner : MonoBehaviour
         GUI.Label(new Rect(24, 70, 325, 26), localEnemy != null && localEnemy.IsAlive ? localEnemy.Name + " " + localEnemy.CurrentHealth +
             "/" + localEnemy.MaxHealth + " HP" : "Chamber enemy defeated", labelStyle);
         GUI.Label(new Rect(24, 98, 325, 26), !setup.Player.IsAlive ? "DEFEATED — restart to try again" :
-            targeting ? "AIM: green target valid; red blocked/out of range" : encounter.IsOver ? (generated ? "CLEARED — reach final chamber, N to descend" : "ROOM CLEARED — keep exploring") : "YOUR TURN", labelStyle);
+            targeting ? "AIM: green target valid; red blocked/out of range" : encounter.IsOver ? (generated ? "CLEARED — reach exit rune, N to descend" : "ROOM CLEARED — keep exploring") : "YOUR TURN", labelStyle);
         GUI.Label(new Rect(24, 130, 325, 78), encounter.LastAction, labelStyle);
     }
 
