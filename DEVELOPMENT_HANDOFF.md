@@ -60,3 +60,6 @@ Original chat: Unity C# Dungeon Port. Local repo: C:\Users\User\Documents\GitHub
 - e4ca130: chest transfers a capacity-limited prefix atomically and retains remaining loot. This deliberately replaces all-or-nothing chest pickup; review older authored tests expecting atomic whole-chest pickup.
 - e372995: advanced floor checks (160 configurations) and partial loot regression check. All editor checks remain unexecuted here.
 - Next verify Unity compilation and older tests, add discard confirmation and safe floor transition rollback before more content. Main untouched.
+
+## Approved art direction (2026-12-03)
+User wants Cult of the Lamb character stylization, Dark Souls gothic atmosphere, and Shining Force retro tactical RPG presentation. Original designs, not copied characters. Three-quarter overhead pixel art, expressive oversized silhouettes, early-2000s RPG feel, charcoal/violet/crimson/aged bronze/bone palette, readable neutral sprite lighting with dynamic Unity lighting. Approve an in-game mockup before mass production; match actual sprites to approved mockup and verify in Unity. Asset scope: player animations, 10 enemies, 3 bosses, modular tiles/walls/stairs/doors, props, equipment icons, effects, UI. Preserve multi-tile boss footprints and grid readability. Art and animation are required for completion. No artwork generated in this pass.
