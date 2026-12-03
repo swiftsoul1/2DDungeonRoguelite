@@ -54,3 +54,9 @@ Original chat: Unity C# Dungeon Port. Local repo: C:\Users\User\Documents\GitHub
 - a11811a: seeded reward pool for non-start chests, scaled equipment and healing.
 - 23c199e: shared enemy factory, 2x2 guardian every fifth floor. Linear enemy Y now fixed at bottom+5 to fit guardian. Existing seeds change due to RNG sequence changes.
 - No Unity compilation or tests executed. Add floor 5/10 validation, exit reachability, guardian footprint and loot capacity tests. Check marker overlap with inlays, animation selection, inventory saturation, and transfer failure recovery. Main untouched.
+
+## Inventory and regression pass
+- c5c0387/a71f0f0: discard unequipped items permanently for one turn; equipped items protected. No ground drops or confirmation yet.
+- e4ca130: chest transfers a capacity-limited prefix atomically and retains remaining loot. This deliberately replaces all-or-nothing chest pickup; review older authored tests expecting atomic whole-chest pickup.
+- e372995: advanced floor checks (160 configurations) and partial loot regression check. All editor checks remain unexecuted here.
+- Next verify Unity compilation and older tests, add discard confirmation and safe floor transition rollback before more content. Main untouched.
