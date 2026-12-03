@@ -93,6 +93,16 @@ public class TestRoomSetup
         return setup;
     }
 
+    private static Enemy GenerateEnemy(Random random, int x, int y, int index, int floor, bool final)
+    {
+        int tier = Math.Min(30, Math.Max(0,floor-1));
+        int attack = 3 + Math.Min(10,tier);
+        if (final && floor % 5 == 0)
+            return new Enemy("Skeletal guardian",x,y,35+index*2+tier*2,attack+2,2,2,2);
+        bool ranged = random.Next(2)==0;
+        return new Enemy(ranged?"Skeletal archer":"Bone-club skeleton",x,y,10+index*2+tier*2,attack,attackRange:ranged?5:1);
+    }
+
     private static InventoryItem GenerateReward(Random random, int floor)
     {
         int tier = Math.Min(10, Math.Max(0, floor - 1));
@@ -129,9 +139,7 @@ public class TestRoomSetup
             if(i==roomCount-1) { setup.ExitX=4; setup.ExitY=bottom+4; }
             var area = new DungeonArea(i + 1, bottom + 1, chamber.Top - 1, i == 0);
             setup.areas.Add(area);
-            bool ranged = random.Next(2) == 0;
-            var enemy = new Enemy(ranged ? "Skeletal archer" : "Bone-club skeleton",
-                random.Next(6, 10), random.Next(bottom + 5, chamber.Top), 10 + i * 2 + Math.Min(30, Math.Max(0,floor-1))*2, 3 + Math.Min(10,Math.Max(0,floor-1)), attackRange: ranged ? 5 : 1);
+            var enemy = GenerateEnemy(random, random.Next(6, 10), bottom + 5, i, floor, i == roomCount-1);
             setup.Room.AddNPC(enemy);
             roster.Add(enemy);
             area.AddEnemy(enemy);
@@ -202,8 +210,7 @@ public class TestRoomSetup
             if(i==count-1) { setup.ExitX=x+4; setup.ExitY=y+4; }
             var area=new DungeonArea(i+1,x+1,x+8,y+1,y+8,i==0);
             setup.areas.Add(area);
-            bool ranged=random.Next(2)==0;
-            var enemy=new Enemy(ranged?"Skeletal archer":"Bone-club skeleton",x+random.Next(5,8),y+6,10+i*2+Math.Min(30,Math.Max(0,floor-1))*2,3+Math.Min(10,Math.Max(0,floor-1)),attackRange:ranged?5:1);
+            var enemy=GenerateEnemy(random,x+random.Next(5,8),y+6,i,floor,i==count-1);
             setup.Room.AddNPC(enemy); roster.Add(enemy); area.AddEnemy(enemy);
             if(i==0) setup.Enemy=enemy;
             if(i==1) setup.SecondEnemy=enemy;
