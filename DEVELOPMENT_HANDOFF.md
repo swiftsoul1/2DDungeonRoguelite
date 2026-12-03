@@ -41,3 +41,10 @@ Original chat: Unity C# Dungeon Port. Local repo: C:\Users\User\Documents\GitHub
 - a1a9269: generated-mode room count (2–12), new seed, layout switch and zoom controls.
 - 885deda: N after all enemies defeated and hero alive generates next floor, increments floor number. This is a prototype transition only: hero/inventory reset, no stairs or persistent progression. Floor number currently persists across mode changes/restarts; refine semantics next.
 - No Unity compile/play test. Check B/G/T/R/N and both validation menus on laptop. Branching wall visuals use generic art and fill unused blocked space. Next prioritize persistent player transfer, explicit stairs, floor reset semantics, performance and actual runtime verification before adding content. Main untouched.
+
+## Persistent progression pass
+- 9a0aa2b, 10cb5bf: transfer inventory item identities and equipped references, preserve health and consumable state on N transition. New player instance, same owned items. No disk persistence.
+- 3e091e5: new runs reset floor to 1; descent requires living hero, cleared enemies and final area.
+- 24288ca: Dungeon > Check Floor Transfer checks health, equipment and ownership; not executed.
+- 069ae24: use existing wall-edge asset and cull solid void tiles in branching mode. Inspect atmosphere and renderer for assumptions about complete tile dictionaries.
+- Next: actual Unity compile/playtest, explicit stairs marker, safe transactional transition on build failure, balance loot/capacity and floor scaling. Transfer currently assumes valid inventory invariants and does not roll back on unexpected errors. Main untouched.
