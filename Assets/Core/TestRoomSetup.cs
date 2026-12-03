@@ -191,7 +191,7 @@ public class TestRoomSetup
             if(i==0) setup.Enemy=enemy;
             if(i==1) setup.SecondEnemy=enemy;
             var loot=new List<InventoryItem>();
-            if(i==0) { loot.Add(new Weapon("weapon.copper_blade","Copper-edged blade",6,2)); loot.Add(new Armor("armor.iron_vest","Iron vest",2)); }
+            if(i==0) { loot.Add(new Weapon("weapon.copper_blade","Copper-edged blade",6,2)); loot.Add(new Weapon("weapon.shortbow","Copper shortbow",4,1,5)); loot.Add(new Armor("armor.iron_vest","Iron vest",2)); }
             loot.Add(new Consumable("consumable.healing_draught","Healing draught",8,2));
             var chest=new Chest("Supply chest "+(i+1),x+2,y+2,loot);
             setup.Room.AddProp(chest);
