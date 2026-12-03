@@ -28,15 +28,15 @@ public class Chest : PropObject
             return false;
         }
         if (IsUsed) { message = Name + " is empty."; return false; }
-        if (!player.Inventory.TryAddRange(loot))
+        int collected = Math.Min(loot.Count, player.Inventory.Capacity - player.Inventory.Items.Count);
+        if (collected == 0 || !player.Inventory.TryAddRange(loot.GetRange(0, collected)))
         {
             message = "Not enough inventory space. The chest keeps its contents.";
             return false;
         }
-        int collected = loot.Count;
-        loot.Clear();
-        MarkUsed();
-        message = "Opened " + Name + ": collected " + collected + " items.";
+        loot.RemoveRange(0, collected);
+        if (loot.Count == 0) MarkUsed();
+        message = "Collected " + collected + " items from " + Name + ". " + loot.Count + " remain.";
         return true;
     }
 }
