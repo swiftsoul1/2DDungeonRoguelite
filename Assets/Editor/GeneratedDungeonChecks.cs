@@ -63,6 +63,52 @@ public static class GeneratedDungeonChecks
         Debug.Log("Generated dungeon checks passed: " + checkedCount);
     }
 
+
+    [MenuItem("Dungeon/Check Branching Dungeons")]
+    public static void RunBranching()
+    {
+        int checkedCount = 0;
+        for (int count=2;count<=12;count++)
+        for (int seed=-10;seed<10;seed++)
+        {
+            var setup=TestRoomSetup.CreateBranching(seed,count);
+            var grid=setup.Room.Grid;
+            Require(setup.Areas.Count==count && setup.Encounter.Enemies.Count==count,"Branch roster");
+            int doors=0;
+            foreach(var fixture in grid.WallObjects)
+            {
+                var door=fixture as Door;
+                if(door==null) continue;
+                Require(door.TryOpen(),"Branch door opens");
+                doors++;
+            }
+            Require(doors==count-1,"Branch tree door count");
+            var visited=new HashSet<(int,int)>();
+            var queue=new Queue<(int,int)>();
+            var start=(setup.Player.XPos,setup.Player.YPos);
+            visited.Add(start); queue.Enqueue(start);
+            int[] dx={1,-1,0,0},dy={0,0,1,-1};
+            while(queue.Count>0)
+            {
+                var p=queue.Dequeue();
+                for(int d=0;d<4;d++)
+                {
+                    int x=p.Item1+dx[d],y=p.Item2+dy[d];
+                    if(grid.IsBlocked(x,y)||grid.GetOccupant(x,y) is PropObject||!visited.Add((x,y))) continue;
+                    queue.Enqueue((x,y));
+                }
+            }
+            foreach(var area in setup.Areas)
+                Require(visited.Contains((area.MinX+3,area.MinY+3)),"Branch chamber reachable");
+            var other=new BranchingDungeonLayout(seed,count);
+            var layout=new BranchingDungeonLayout(seed,count);
+            for(int i=0;i<count;i++)
+                Require(layout.Chambers[i].X==other.Chambers[i].X && layout.Chambers[i].Y==other.Chambers[i].Y && layout.Chambers[i].Parent==other.Chambers[i].Parent,"Branch seed reproducibility");
+            checkedCount++;
+        }
+        Debug.Log("Branching dungeon checks passed: "+checkedCount);
+    }
+
     private static void Require(bool condition, string message)
     {
         if (!condition) throw new InvalidOperationException("Generated dungeon check failed: " + message);
