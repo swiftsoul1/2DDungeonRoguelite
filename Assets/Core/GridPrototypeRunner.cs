@@ -399,11 +399,12 @@ public class GridPrototypeRunner : MonoBehaviour
             InventoryItem item = items[i];
             float y = i * 66;
             bool equipped = setup.Player.EquippedWeapon == item || setup.Player.EquippedArmor == item;
-            GUI.Label(new Rect(5, y + 4, 410, 60), item.Name + (equipped ? " (equipped)" : "") + "\n" + item.Description, labelStyle);
+            GUI.Label(new Rect(5, y + 4, 330, 60), item.Name + (equipped ? " (equipped)" : "") + "\n" + item.Description, labelStyle);
             bool previous = GUI.enabled;
             GUI.enabled = previous && setup.Player.IsAlive && !equipped && !AnimationBusy;
-            if (GUI.Button(new Rect(430, y + 10, 125, 38), equipped ? "Equipped" : item is Consumable ? "Use" : "Equip", buttonStyle))
+            if (GUI.Button(new Rect(340, y + 10, 110, 38), equipped ? "Equipped" : item is Consumable ? "Use" : "Equip", buttonStyle))
                 encounter.TryUseItem(item);
+            if (GUI.Button(new Rect(455, y + 10, 100, 38), "Discard", buttonStyle)) encounter.TryDiscardItem(item);
             GUI.enabled = previous;
         }
         if (items.Count == 0) GUI.Label(new Rect(5, 12, 550, 70), "Your inventory is empty. Search the supply chest to find equipment.", labelStyle);
@@ -415,7 +416,7 @@ public class GridPrototypeRunner : MonoBehaviour
         if (GUI.Button(new Rect(panel.x + 310, panel.y + 332, 285, 36), "Unequip armor", buttonStyle)) encounter.TryUnequipArmor();
         GUI.enabled = wasEnabled;
         GUI.Label(new Rect(panel.x + 15, panel.y + 380, 585, 68), encounter.LastAction +
-            "\nEquipping and using an item take one turn. Opening inventory is free.", labelStyle);
+            "\nEquipping, using and discarding take one turn. Opening inventory is free.", labelStyle);
     }
 
     private void DrawOptions()
