@@ -94,24 +94,28 @@ public class TestRoomSetup
     {
         if (roomCount < 2 || roomCount > 12) throw new ArgumentOutOfRangeException(nameof(roomCount));
         var random = new Random(seed);
+        var layout = new DungeonLayout(seed, roomCount);
         var setup = new TestRoomSetup();
         setup.Connected = true;
-        setup.Room = new Room(1, 12, roomCount * 9 + 1);
+        setup.Room = new Room(1, layout.Width, layout.Height);
         var grid = setup.Room.Grid;
         for (int x = 0; x < grid.Width; x++)
             for (int y = 0; y < grid.Height; y++)
-                grid.TrySetBlocked(x, y, x == 0 || x == grid.Width - 1 || y % 9 == 0);
+                grid.TrySetBlocked(x, y, x == 0 || x == grid.Width - 1 || y == 0 || y == grid.Height - 1);
+        foreach (var chamber in layout.Chambers)
+            for (int x = 1; x < grid.Width - 1; x++) grid.TrySetBlocked(x, chamber.Top, true);
         setup.Player = new Player("Hero", 4, 2, 30, 5);
         if (!grid.TryAdd(setup.Player)) throw new InvalidOperationException("Player placement failed.");
         var roster = new List<Enemy>();
         for (int i = 0; i < roomCount; i++)
         {
-            int bottom = i * 9;
-            var area = new DungeonArea(i + 1, bottom + 1, bottom + 8, i == 0);
+            var chamber = layout.Chambers[i];
+            int bottom = chamber.Bottom;
+            var area = new DungeonArea(i + 1, bottom + 1, chamber.Top - 1, i == 0);
             setup.areas.Add(area);
             bool ranged = random.Next(2) == 0;
             var enemy = new Enemy(ranged ? "Skeletal archer" : "Bone-club skeleton",
-                random.Next(6, 10), bottom + random.Next(5, 8), 10 + i * 2, 3, attackRange: ranged ? 5 : 1);
+                random.Next(6, 10), random.Next(bottom + 5, chamber.Top), 10 + i * 2, 3, attackRange: ranged ? 5 : 1);
             setup.Room.AddNPC(enemy);
             roster.Add(enemy);
             area.AddEnemy(enemy);
@@ -134,7 +138,7 @@ public class TestRoomSetup
             setup.lamps.Add(lamp);
             if (i < roomCount - 1)
             {
-                var door = new Door("Door " + (i + 1), random.Next(3, 8), bottom + 9, WallFacing.North, 2);
+                var door = new Door("Door " + (i + 1), chamber.DoorX, chamber.Top, WallFacing.North, 2);
                 if (!grid.TryMount(door)) throw new InvalidOperationException("Door placement failed.");
                 if (i == 0) setup.Door = door;
             }
