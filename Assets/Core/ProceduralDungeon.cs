@@ -42,3 +42,38 @@ public static class ProceduralDungeon
         return TestRoomSetup.CreateGenerated(seed, roomCount);
     }
 }
+
+ // A connected tree of rectangular chambers on a coarse lattice.
+public sealed class BranchingDungeonLayout
+{
+    public sealed class Chamber
+    {
+        public int X { get; private set; }
+        public int Y { get; private set; }
+        public int Parent { get; private set; }
+        public Chamber(int x, int y, int parent) { X = x; Y = y; Parent = parent; }
+    }
+    public IReadOnlyList<Chamber> Chambers { get; private set; }
+    public BranchingDungeonLayout(int seed, int count)
+    {
+        if (count < 2 || count > 12) throw new ArgumentOutOfRangeException(nameof(count));
+        var random = new Random(seed);
+        var rooms = new List<Chamber> { new Chamber(0, 0, -1) };
+        var occupied = new HashSet<(int,int)> { (0,0) };
+        int[] dx = {1,-1,0,0}, dy = {0,0,1,-1};
+        while (rooms.Count < count)
+        {
+            var candidates = new List<Chamber>();
+            for (int i = 0; i < rooms.Count; i++)
+                for (int d = 0; d < 4; d++)
+                {
+                    int x = rooms[i].X + dx[d], y = rooms[i].Y + dy[d];
+                    if (!occupied.Contains((x,y))) candidates.Add(new Chamber(x,y,i));
+                }
+            var next = candidates[random.Next(candidates.Count)];
+            occupied.Add((next.X,next.Y));
+            rooms.Add(next);
+        }
+        Chambers = rooms.AsReadOnly();
+    }
+}
