@@ -109,6 +109,26 @@ public static class GeneratedDungeonChecks
         Debug.Log("Branching dungeon checks passed: "+checkedCount);
     }
 
+    [MenuItem("Dungeon/Check Floor Transfer")]
+    public static void RunTransfer()
+    {
+        var a=TestRoomSetup.CreateBranching(1).Player;
+        var b=TestRoomSetup.CreateBranching(2).Player;
+        var weapon=new Weapon("test.weapon","Test blade",6,2);
+        var armor=new Armor("test.armor","Test armor",2);
+        var potion=new Consumable("test.potion","Test potion",8,2);
+        Require(a.Inventory.TryAddRange(new InventoryItem[]{weapon,armor,potion}),"Initial inventory");
+        Require(a.EquipWeapon(weapon)&&a.EquipArmor(armor),"Initial equipment");
+        a.TakeDamage(10);
+        int health=a.CurrentHealth;
+        b.CarryProgressFrom(a);
+        Require(b.CurrentHealth==health,"Carry health");
+        Require(b.EquippedWeapon==weapon && b.EquippedArmor==armor,"Carry equipment");
+        Require(a.Inventory.Items.Count==0 && b.Inventory.Items.Count==3,"Unique ownership");
+        Require(b.Inventory.Contains(potion),"Carry consumable");
+        Debug.Log("Floor transfer checks passed.");
+    }
+
     private static void Require(bool condition, string message)
     {
         if (!condition) throw new InvalidOperationException("Generated dungeon check failed: " + message);
