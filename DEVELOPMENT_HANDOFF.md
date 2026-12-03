@@ -19,3 +19,11 @@ This is a deliberately constrained vertical generator, not arbitrary branching l
 5. Next: automated generation invariants, arbitrary room bounds and branching, separate room layout data from TestRoomSetup, then progression/exit loop. Review UI toggles in generated mode.
 
 Original chat: Unity C# Dungeon Port. Local repo: C:\Users\User\Documents\GitHub\2DDungeonRoguelite.
+
+## Follow-up milestone — variable chamber heights
+- GeneratedDungeonChecks.cs exists: editor menu Dungeon > Check Generated Dungeons; 220 configurations, not executed here.
+- ProceduralDungeon.cs now defines independent DungeonLayout and ChamberLayout data. Width remains 12; chamber boundary spacing varies from 9 to 12 cells. Door X is generated in the layout model.
+- TestRoomSetup builds walls and entities from layout bounds; GridPrototypeRunner renders seams from DungeonArea.MaxY instead of fixed multiples of nine.
+- Updated checks to validate actual area bounds and layout dimensions.
+- Commits d960e06, 6759fa4, c851240, 3d83202. Main untouched. No Unity compile or runtime validation performed.
+- Next: verify actual APIs and run editor checks, then introduce X bounds to DungeonArea and layout adjacency before branching. Preserve authored room behavior. Existing seeds produce different layouts after this change.
