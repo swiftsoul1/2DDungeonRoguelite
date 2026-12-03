@@ -32,3 +32,12 @@ Original chat: Unity C# Dungeon Port. Local repo: C:\Users\User\Documents\GitHub
 - 91a4d43: DungeonArea supports optional rectangular X/Y bounds; legacy constructor retains unrestricted X.
 - 022fb91: BranchingDungeonLayout creates a seeded connected tree of unique lattice positions with explicit parent indices. This is data only; playable generator still uses vertical chambers.
 - Next integrate lattice rooms into a shared grid, normalize negative coordinates, carve interiors, mount two-cell doors on shared boundaries, render walls based on structural grid geometry and test connectivity. Verify compile and Unity runtime before claiming branching gameplay.
+
+## Branching playable integration and floor prototype
+- 519f86f: CreateBranching constructs shared grid, lattice interiors, rectangular areas, parent doors, enemies, loot and lamps.
+- 4e3b4df: B selects branching generation, G linear, T authored; R restarts. Branching walls use blocked grid tiles and generic wall art. Inlays use area X/Y.
+- e81e832: starter shortbow restored in branching mode.
+- 009a11a: Dungeon > Check Branching Dungeons adds 220 cases; 440 total across both suites, not executed.
+- a1a9269: generated-mode room count (2–12), new seed, layout switch and zoom controls.
+- 885deda: N after all enemies defeated and hero alive generates next floor, increments floor number. This is a prototype transition only: hero/inventory reset, no stairs or persistent progression. Floor number currently persists across mode changes/restarts; refine semantics next.
+- No Unity compile/play test. Check B/G/T/R/N and both validation menus on laptop. Branching wall visuals use generic art and fill unused blocked space. Next prioritize persistent player transfer, explicit stairs, floor reset semantics, performance and actual runtime verification before adding content. Main untouched.
