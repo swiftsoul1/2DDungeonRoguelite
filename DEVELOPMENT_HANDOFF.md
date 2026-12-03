@@ -48,3 +48,9 @@ Original chat: Unity C# Dungeon Port. Local repo: C:\Users\User\Documents\GitHub
 - 24288ca: Dungeon > Check Floor Transfer checks health, equipment and ownership; not executed.
 - 069ae24: use existing wall-edge asset and cull solid void tiles in branching mode. Inspect atmosphere and renderer for assumptions about complete tile dictionaries.
 - Next: actual Unity compile/playtest, explicit stairs marker, safe transactional transition on build failure, balance loot/capacity and floor scaling. Transfer currently assumes valid inventory invariants and does not roll back on unexpected errors. Main untouched.
+
+## Exit, difficulty and content pass
+- 656593e/e261295: exact exit tile in final room, cyan rune marker, N descends only on cleared exit. Floor scaling capped at +60 HP and +10 attack.
+- a11811a: seeded reward pool for non-start chests, scaled equipment and healing.
+- 23c199e: shared enemy factory, 2x2 guardian every fifth floor. Linear enemy Y now fixed at bottom+5 to fit guardian. Existing seeds change due to RNG sequence changes.
+- No Unity compilation or tests executed. Add floor 5/10 validation, exit reachability, guardian footprint and loot capacity tests. Check marker overlap with inlays, animation selection, inventory saturation, and transfer failure recovery. Main untouched.
