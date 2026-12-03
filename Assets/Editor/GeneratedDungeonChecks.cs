@@ -129,6 +129,41 @@ public static class GeneratedDungeonChecks
         Debug.Log("Floor transfer checks passed.");
     }
 
+    [MenuItem("Dungeon/Check Advanced Floors")]
+    public static void RunAdvanced()
+    {
+        foreach(int floor in new[]{1,5,10,31})
+        for(int seed=0;seed<20;seed++)
+        foreach(bool branching in new[]{false,true})
+        {
+            var setup=branching?TestRoomSetup.CreateBranching(seed,4,floor):TestRoomSetup.CreateGenerated(seed,4,floor);
+            var grid=setup.Room.Grid;
+            Require(!grid.IsBlocked(setup.ExitX,setup.ExitY)&&grid.GetOccupant(setup.ExitX,setup.ExitY)==null,"Free exit");
+            Require(!setup.CanDescend,"Uncleared exit");
+            var boss=setup.Encounter.Enemies[3];
+            Require(boss.FootprintWidth==(floor%5==0?2:1),"Guardian footprint");
+            Require(boss.Grid==grid,"Guardian placement");
+        }
+        Debug.Log("Advanced floor checks passed: 160.");
+    }
+
+    [MenuItem("Dungeon/Check Partial Loot")]
+    public static void RunPartialLoot()
+    {
+        var grid=new RoomGrid(5,5);
+        var player=new Player("Test",1,1,30,5,inventoryCapacity:1);
+        var first=new Weapon("test.a","A",4,1);
+        var second=new Armor("test.b","B",1);
+        var chest=new Chest("Test chest",2,1,new InventoryItem[]{first,second});
+        Require(grid.TryAdd(player)&&grid.TryAdd(chest),"Placement");
+        string message;
+        Require(chest.TryInteract(player,out message)&&chest.RemainingItems==1,"Partial loot");
+        Require(!chest.TryInteract(player,out message)&&chest.RemainingItems==1,"Full inventory");
+        Require(player.Inventory.TryRemove(first),"Free slot");
+        Require(chest.TryInteract(player,out message)&&chest.RemainingItems==0&&player.Inventory.Contains(second),"Remaining loot");
+        Debug.Log("Partial loot checks passed.");
+    }
+
     private static void Require(bool condition, string message)
     {
         if (!condition) throw new InvalidOperationException("Generated dungeon check failed: " + message);
