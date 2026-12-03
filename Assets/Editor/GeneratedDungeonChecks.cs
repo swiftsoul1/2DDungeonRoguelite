@@ -16,7 +16,13 @@ public static class GeneratedDungeonChecks
             var a = ProceduralDungeon.Create(seed, count);
             var b = ProceduralDungeon.Create(seed, count);
             var grid = a.Room.Grid;
-            Require(grid.Width == 12 && grid.Height == count * 9 + 1, "Dimensions");
+            var layout = new DungeonLayout(seed, count);
+            Require(grid.Width == layout.Width && grid.Height == layout.Height, "Dimensions");
+            for (int i = 0; i < count; i++)
+            {
+                Require(a.Areas[i].MinY == layout.Chambers[i].Bottom + 1, "Area bottom");
+                Require(a.Areas[i].MaxY == layout.Chambers[i].Top - 1, "Area top");
+            }
             Require(a.Areas.Count == count && a.Encounter.Enemies.Count == count, "Roster");
             Require(a.Player.Grid == grid, "Player placement");
             int doors = 0;
