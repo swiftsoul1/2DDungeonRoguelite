@@ -19,6 +19,7 @@ public class GridPrototypeRunner : MonoBehaviour
     private bool branching;
     private int seed = 12345;
     private int roomCount = 4;
+    private int floorNumber = 1;
     private bool rangedEnemy;
     private bool targeting;
     private string feedback = "";
@@ -188,6 +189,7 @@ public class GridPrototypeRunner : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.I)) { targeting = false; inventoryOpen = !inventoryOpen; return; }
         if (Input.GetKeyDown(KeyCode.R)) { BuildRoom(); return; }
         if (Input.GetKeyDown(KeyCode.G)) { branching = false; generated = true; seed = unchecked(seed + 1); BuildRoom(); return; }
+        if (Input.GetKeyDown(KeyCode.N) && generated && encounter.IsOver && setup.Player.IsAlive) { floorNumber++; seed = unchecked(seed + 1); BuildRoom(); return; }
         if (Input.GetKeyDown(KeyCode.B)) { branching = true; generated = true; seed = unchecked(seed + 1); BuildRoom(); return; }
         if (Input.GetKeyDown(KeyCode.T)) { branching = false; generated = false; BuildRoom(); return; }
         if (inventoryOpen)
@@ -337,7 +339,7 @@ public class GridPrototypeRunner : MonoBehaviour
     {
         DungeonArea localArea = null;
         foreach (DungeonArea area in setup.Areas) if (area.Contains(setup.Player)) { localArea = area; break; }
-        string location = (localArea == null ? "CONNECTING DOORWAY" : "CHAMBER " + localArea.Id) + (generated ? " / Seed " + seed : "");
+        string location = (localArea == null ? "CONNECTING DOORWAY" : "CHAMBER " + localArea.Id) + (generated ? " / F" + floorNumber + " / Seed " + seed : "");
         GUI.Box(StatusRect, location);
         GUI.Label(new Rect(24, 42, 325, 26), "Hero " + setup.Player.CurrentHealth + "/" + setup.Player.MaxHealth +
             " HP   Armor " + setup.Player.Armor + "   Turn " + encounter.TurnNumber, labelStyle);
@@ -345,7 +347,7 @@ public class GridPrototypeRunner : MonoBehaviour
         GUI.Label(new Rect(24, 70, 325, 26), localEnemy != null && localEnemy.IsAlive ? localEnemy.Name + " " + localEnemy.CurrentHealth +
             "/" + localEnemy.MaxHealth + " HP" : "Chamber enemy defeated", labelStyle);
         GUI.Label(new Rect(24, 98, 325, 26), !setup.Player.IsAlive ? "DEFEATED — restart to try again" :
-            targeting ? "AIM: green target valid; red blocked/out of range" : encounter.IsOver ? "ROOM CLEARED — keep exploring" : "YOUR TURN", labelStyle);
+            targeting ? "AIM: green target valid; red blocked/out of range" : encounter.IsOver ? (generated ? "CLEARED — N for new floor (fresh hero)" : "ROOM CLEARED — keep exploring") : "YOUR TURN", labelStyle);
         GUI.Label(new Rect(24, 130, 325, 78), encounter.LastAction, labelStyle);
     }
 
