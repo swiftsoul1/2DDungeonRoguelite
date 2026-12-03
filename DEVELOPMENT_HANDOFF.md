@@ -1,0 +1,21 @@
+# December 3, 2026 — mobile development handoff
+
+Base: bfcd4432c7d6f501e10d9ea908f4c8ce14132cdc (October 22). Branch: development/procedural-dungeon. Main intentionally untouched. Laptop may have newer unpushed changes.
+
+## Implemented
+- ProceduralDungeon.Create(seed, roomCount) and TestRoomSetup.CreateGenerated: 2–12 vertically connected chambers on shared grid, default 4. Seeded enemy type/position, crate position and door position. Existing combat, inventory, doors and area activation reused.
+- GridPrototypeRunner renders all enemies, wall fixtures and area inlays; status uses current area. G generates next seed, R restarts current layout, T restores authored test room.
+- RoomAtmosphere adds shadows for every enemy.
+- New script metadata tracked.
+
+## Decisions and limitations
+This is a deliberately constrained vertical generator, not arbitrary branching layouts. Seed controls layout only, not weapon damage randomness. Existing size/enemy toggles apply to authored mode only. No Unity compilation or play test performed. No local laptop files inspected. No new art. Existing test scene retained. Do not claim verified gameplay.
+
+## Resume on laptop
+1. Save and commit or stash local changes before switching branches. Run git status and git fetch origin.
+2. Compare local HEAD with origin/development/procedural-dungeon using git log --left-right HEAD...origin/development/procedural-dungeon and git diff HEAD origin/development/procedural-dungeon.
+3. Review conflicts before merging, ideally on an integration branch. Never reset local work.
+4. Open Unity, check Console, Dungeon > Play Test Room. Verify original room, G, R, T; walk through every door, fight, loot, equip, heal; check animations and shadows.
+5. Next: automated generation invariants, arbitrary room bounds and branching, separate room layout data from TestRoomSetup, then progression/exit loop. Review UI toggles in generated mode.
+
+Original chat: Unity C# Dungeon Port. Local repo: C:\Users\User\Documents\GitHub\2DDungeonRoguelite.
