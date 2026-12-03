@@ -137,6 +137,15 @@ public class GridEncounter
         return used;
     }
 
+    public bool TryDiscardItem(InventoryItem item)
+    {
+        if (!Player.IsAlive || item == null || item == Player.EquippedWeapon || item == Player.EquippedArmor) return false;
+        if (!Player.Inventory.TryRemove(item)) return false;
+        LastAction = "Discarded " + item.Name + ".";
+        FinishTurn();
+        return true;
+    }
+
     public bool TryUnequipWeapon()
     {
         if (!Player.IsAlive || Player.EquippedWeapon == null) return false;
