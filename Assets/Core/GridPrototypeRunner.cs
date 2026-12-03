@@ -110,7 +110,9 @@ public class GridPrototypeRunner : MonoBehaviour
                 Fit(tile, x, y, 1, 1, 1f);
                 tile.transform.rotation = Quaternion.Euler(0, 0, ((uint)tileHash % 4u) * 90);
                 cells.Add(new Vector2Int(x, y), tile);
-                bool seam = setup.Connected && y > 0 && y % 9 == 0 && y < grid.Height - 1;
+                bool seam = false;
+                foreach (DungeonArea area in setup.Areas)
+                    if (y == area.MaxY + 1 && y < grid.Height - 1) { seam = true; break; }
                 bool edge = seam || x == 0 || y == 0 || x == grid.Width - 1 || y == grid.Height - 1;
                 if (!edge) continue;
                 bool corner = (x == 0 || x == grid.Width - 1) && (y == 0 || y == grid.Height - 1);
