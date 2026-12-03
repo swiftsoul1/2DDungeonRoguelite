@@ -16,6 +16,7 @@ public class GridPrototypeRunner : MonoBehaviour
     private readonly Dictionary<string, Sprite> art = new Dictionary<string, Sprite>();
     private bool largeEnemy;
     private bool generated;
+    private bool branching;
     private int seed = 12345;
     private bool rangedEnemy;
     private bool targeting;
@@ -90,7 +91,7 @@ public class GridPrototypeRunner : MonoBehaviour
         inventoryOpen = false;
         targeting = false;
         inventoryScroll = Vector2.zero;
-        try { setup = generated ? ProceduralDungeon.Create(seed) : TestRoomSetup.Create(largeEnemy, rangedEnemy, true); loadError = null; }
+        try { setup = branching ? TestRoomSetup.CreateBranching(seed) : generated ? ProceduralDungeon.Create(seed) : TestRoomSetup.Create(largeEnemy, rangedEnemy, true); loadError = null; }
         catch (Exception exception)
         {
             loadError = "The test room could not be assembled. Check the Console for details.";
@@ -113,10 +114,10 @@ public class GridPrototypeRunner : MonoBehaviour
                 bool seam = false;
                 foreach (DungeonArea area in setup.Areas)
                     if (y == area.MaxY + 1 && y < grid.Height - 1) { seam = true; break; }
-                bool edge = seam || x == 0 || y == 0 || x == grid.Width - 1 || y == grid.Height - 1;
+                bool edge = branching ? grid.IsBlocked(x,y) : seam || x == 0 || y == 0 || x == grid.Width - 1 || y == grid.Height - 1;
                 if (!edge) continue;
                 bool corner = (x == 0 || x == grid.Width - 1) && (y == 0 || y == grid.Height - 1);
-                SpriteRenderer wall = MakeSprite(corner ? "wall-corner" : "wall-edge", "Wall " + x + "," + y, 1);
+                SpriteRenderer wall = MakeSprite(branching ? "wall-slate" : corner ? "wall-corner" : "wall-edge", "Wall " + x + "," + y, 1);
                 Fit(wall, x, y, 1, 1, 1f);
                 int angle = corner ? (x == 0 ? (y == 0 ? 90 : 0) : (y == 0 ? 180 : 270)) :
                     (seam || y == grid.Height - 1 ? 0 : y == 0 ? 180 : x == 0 ? 90 : 270);
@@ -138,7 +139,7 @@ public class GridPrototypeRunner : MonoBehaviour
         foreach (DungeonArea area in setup.Areas)
         {
             SpriteRenderer emblem = MakeSprite("rune-decal", "Chamber Inlay", 1);
-            Fit(emblem, 5, area.MinY + 3, 2, 2, 0.95f);
+            Fit(emblem, branching ? area.MinX + 3 : 5, area.MinY + 3, 2, 2, 0.95f);
             emblem.color = new Color(0.8f, 0.75f, 0.85f, 0.38f);
         }
         atmosphere = new RoomAtmosphere(visualRoot, setup);
@@ -185,8 +186,9 @@ public class GridPrototypeRunner : MonoBehaviour
         if (encounter == null) return;
         if (Input.GetKeyDown(KeyCode.I)) { targeting = false; inventoryOpen = !inventoryOpen; return; }
         if (Input.GetKeyDown(KeyCode.R)) { BuildRoom(); return; }
-        if (Input.GetKeyDown(KeyCode.G)) { generated = true; seed = unchecked(seed + 1); BuildRoom(); return; }
-        if (Input.GetKeyDown(KeyCode.T)) { generated = false; BuildRoom(); return; }
+        if (Input.GetKeyDown(KeyCode.G)) { branching = false; generated = true; seed = unchecked(seed + 1); BuildRoom(); return; }
+        if (Input.GetKeyDown(KeyCode.B)) { branching = true; generated = true; seed = unchecked(seed + 1); BuildRoom(); return; }
+        if (Input.GetKeyDown(KeyCode.T)) { branching = false; generated = false; BuildRoom(); return; }
         if (inventoryOpen)
         {
             if (Input.GetKeyDown(KeyCode.Escape)) inventoryOpen = false;
@@ -406,7 +408,7 @@ public class GridPrototypeRunner : MonoBehaviour
     private void DrawOptions()
     {
         Rect panel = OptionsRect;
-        GUI.Box(panel, generated ? "Generated / G new / T test" : "Test room / G generate");
+        GUI.Box(panel, generated ? "G linear / B branch / T test" : "Test room / G generate");
         if (GUI.Button(new Rect(panel.x + 10, panel.y + 28, 198, 36), setup.Player.FootprintWidth == 1 ?
             "Grow hero to 2x2" : "Restore hero size", buttonStyle))
         {
