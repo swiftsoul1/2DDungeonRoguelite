@@ -27,3 +27,8 @@ Original chat: Unity C# Dungeon Port. Local repo: C:\Users\User\Documents\GitHub
 - Updated checks to validate actual area bounds and layout dimensions.
 - Commits d960e06, 6759fa4, c851240, 3d83202. Main untouched. No Unity compile or runtime validation performed.
 - Next: verify actual APIs and run editor checks, then introduce X bounds to DungeonArea and layout adjacency before branching. Preserve authored room behavior. Existing seeds produce different layouts after this change.
+
+## Branching topology groundwork
+- 91a4d43: DungeonArea supports optional rectangular X/Y bounds; legacy constructor retains unrestricted X.
+- 022fb91: BranchingDungeonLayout creates a seeded connected tree of unique lattice positions with explicit parent indices. This is data only; playable generator still uses vertical chambers.
+- Next integrate lattice rooms into a shared grid, normalize negative coordinates, carve interiors, mount two-cell doors on shared boundaries, render walls based on structural grid geometry and test connectivity. Verify compile and Unity runtime before claiming branching gameplay.
