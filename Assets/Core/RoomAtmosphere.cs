@@ -58,9 +58,8 @@ public sealed class RoomAtmosphere : IDisposable
             glow.maskInteraction = SpriteMaskInteraction.VisibleInsideMask;
         }
         shadows.Add(setup.Player, MakeSoft(root, "Hero ground shadow", 3, new Color(0.015f, 0.01f, 0.025f, 0.45f)));
-        shadows.Add(setup.Enemy, MakeSoft(root, "Sentinel ground shadow", 3, new Color(0.015f, 0.01f, 0.025f, 0.45f)));
-        if (setup.SecondEnemy != null)
-            shadows.Add(setup.SecondEnemy, MakeSoft(root, "Chamber archer shadow", 3, new Color(0.015f, 0.01f, 0.025f, 0.45f)));
+        foreach (Enemy enemy in setup.Encounter.Enemies)
+            shadows.Add(enemy, MakeSoft(root, enemy.Name + " ground shadow", 3, new Color(0.015f, 0.01f, 0.025f, 0.45f)));
 
         for (int x = 0; x < setup.Room.Grid.Width; x++)
         {
