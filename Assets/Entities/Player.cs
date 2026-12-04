@@ -23,12 +23,9 @@ public class Player : LivingEntity
         if (previous == null || previous == this || !previous.IsAlive || !IsAlive ||
             Inventory.Items.Count != 0 || previous.Inventory.Items.Count > Inventory.Capacity)
             throw new InvalidOperationException("Invalid floor transfer.");
-        var items = new System.Collections.Generic.List<InventoryItem>(previous.Inventory.Items);
         var weapon = previous.EquippedWeapon;
         var armor = previous.EquippedArmor;
-        foreach (var item in items)
-            if (!previous.Inventory.TryRemove(item)) throw new InvalidOperationException("Item removal failed.");
-        if (!Inventory.TryAddRange(items)) throw new InvalidOperationException("Item transfer failed.");
+        if (!previous.Inventory.TryTransferAllTo(Inventory)) throw new InvalidOperationException("Item transfer failed.");
         CurrentHealth = Math.Min(MaxHealth, previous.CurrentHealth);
         if (weapon != null) EquipWeapon(weapon);
         if (armor != null) EquipArmor(armor);
