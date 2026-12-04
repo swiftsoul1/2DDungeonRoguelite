@@ -61,6 +61,8 @@ public sealed class RoomAtmosphere : IDisposable
         shadows.Add(setup.Enemy, MakeSoft(root, "Sentinel ground shadow", 3, new Color(0.015f, 0.01f, 0.025f, 0.45f)));
         if (setup.SecondEnemy != null)
             shadows.Add(setup.SecondEnemy, MakeSoft(root, "Chamber archer shadow", 3, new Color(0.015f, 0.01f, 0.025f, 0.45f)));
+        if (setup.Knight != null)
+            shadows.Add(setup.Knight, MakeSoft(root, "Knight shadow", 3, new Color(0.015f, 0.01f, 0.025f, 0.45f)));
 
         for (int x = 0; x < setup.Room.Grid.Width; x++)
         {

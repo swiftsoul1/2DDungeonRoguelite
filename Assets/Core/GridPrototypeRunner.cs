@@ -35,7 +35,7 @@ public class GridPrototypeRunner : MonoBehaviour
     private float UiScale { get { return Mathf.Max(0.1f, Mathf.Min(Screen.width / 960f, Screen.height / 720f)); } }
     private float UiWidth { get { return Screen.width / UiScale; } }
     private float UiHeight { get { return Screen.height / UiScale; } }
-    private Rect StatusRect { get { return new Rect(12, 12, 350, 210); } }
+    private Rect StatusRect { get { return new Rect(12, 12, 350, 260); } }
     private Rect ControlsRect { get { return new Rect(12, UiHeight - 212, 345, 200); } }
     private Rect OptionsRect { get { return new Rect(UiWidth - 230, UiHeight - 270, 218, 258); } }
 
@@ -88,7 +88,7 @@ public class GridPrototypeRunner : MonoBehaviour
         inventoryOpen = false;
         targeting = false;
         inventoryScroll = Vector2.zero;
-        try { setup = TestRoomSetup.Create(largeEnemy, rangedEnemy, true); }
+        try { setup = TestRoomSetup.Create(largeEnemy, rangedEnemy, true, true, true); }
         catch (Exception exception)
         {
             loadError = "The test room could not be assembled. Check the Console for details.";
@@ -108,7 +108,7 @@ public class GridPrototypeRunner : MonoBehaviour
                 Fit(tile, x, y, 1, 1, 1f);
                 tile.transform.rotation = Quaternion.Euler(0, 0, ((uint)tileHash % 4u) * 90);
                 cells.Add(new Vector2Int(x, y), tile);
-                bool seam = setup.Connected && y == 9;
+                bool seam = setup.Connected && (y == 9 || (setup.Knight != null && y == 18));
                 bool edge = seam || x == 0 || y == 0 || x == grid.Width - 1 || y == grid.Height - 1;
                 if (!edge) continue;
                 bool corner = (x == 0 || x == grid.Width - 1) && (y == 0 || y == grid.Height - 1);
@@ -128,8 +128,14 @@ public class GridPrototypeRunner : MonoBehaviour
             characters.Add(setup.SecondEnemy, MakeSprite("sentinel-idle", "Chamber Archer", 10));
             AttachEnemyAnimation(setup.SecondEnemy);
         }
+        if (setup.Knight != null)
+        {
+            characters.Add(setup.Knight, MakeSprite("sentinel-idle", "Corrupted Knight", 10));
+            AttachEnemyAnimation(setup.Knight);
+        }
         fixtures.Add(setup.Door, MakeSprite("door-closed", "North Door", 8));
         fixtures.Add(setup.Bookcase, MakeSprite("bookcase", "Bookcase", 8));
+        if (setup.KnightDoor != null) fixtures.Add(setup.KnightDoor, MakeSprite("door-closed", "Knight Chamber Door", 8));
         foreach (WallProp lamp in setup.Lamps)
             fixtures.Add(lamp, MakeSprite("violet-lamp", "Violet Wall Lamp", 8));
         foreach (PropObject prop in setup.Room.Props)
@@ -143,6 +149,12 @@ public class GridPrototypeRunner : MonoBehaviour
             Fit(secondEmblem, 5, 14, 2, 2, 0.95f);
             secondEmblem.color = emblem.color;
         }
+        if (setup.Knight != null)
+        {
+            SpriteRenderer thirdEmblem = MakeSprite("rune-decal", "Knight Chamber Inlay", 1);
+            Fit(thirdEmblem, 5, 23, 2, 2, 0.95f);
+            thirdEmblem.color = emblem.color;
+        }
         atmosphere = new RoomAtmosphere(visualRoot, setup);
         feedback = "";
         RefreshViews();
@@ -152,9 +164,12 @@ public class GridPrototypeRunner : MonoBehaviour
 
     private void AttachEnemyAnimation(Enemy enemy)
     {
-        string asset = enemy.IsRanged ? "skeleton-archer-atlas-v1" : "skeleton-boneclub-atlas-v1";
+        bool knight = enemy is CorruptedKnight;
+        string asset = knight ? "corrupted-knight-atlas-v1" : enemy.IsRanged ? "skeleton-archer-atlas-v1" : "skeleton-boneclub-atlas-v1";
         Texture2D atlas = Resources.Load<Texture2D>("DungeonPrototype/Art/" + asset);
-        if (atlas != null) enemyAnimations.Add(enemy, new SkeletonSpriteAnimator(enemy, characters[enemy], atlas, enemy.IsRanged, setup.Player));
+        if (atlas != null) enemyAnimations.Add(enemy, new SkeletonSpriteAnimator(enemy, characters[enemy], atlas, enemy.IsRanged, setup.Player,
+            knight ? new[] { 0.08f, 0.145f, 0.167f, 0.16f, 0.22f } : null,
+            knight ? new[] { 0, 280, 560, 830, 1080, 1402 } : null));
         else Debug.LogWarning("Enemy animation atlas missing: " + asset + "; using existing placeholder art.");
     }
 
@@ -177,7 +192,7 @@ public class GridPrototypeRunner : MonoBehaviour
 
     private bool PointerOverUi()
     {
-        if (inventoryOpen) return true;
+        if (inventoryOpen || setup.Player.Progression.HasChoice) return true;
         Vector2 point = new Vector2(Input.mousePosition.x / UiScale, (Screen.height - Input.mousePosition.y) / UiScale);
         return StatusRect.Contains(point) || ControlsRect.Contains(point) || OptionsRect.Contains(point);
     }
@@ -185,6 +200,7 @@ public class GridPrototypeRunner : MonoBehaviour
     private void Update()
     {
         if (encounter == null) return;
+        if (setup.Player.Progression.HasChoice) { targeting = false; inventoryOpen = false; return; }
         if (Input.GetKeyDown(KeyCode.I)) { targeting = false; inventoryOpen = !inventoryOpen; return; }
         if (Input.GetKeyDown(KeyCode.R)) { BuildRoom(); return; }
         if (inventoryOpen)
@@ -324,7 +340,8 @@ public class GridPrototypeRunner : MonoBehaviour
         else if (encounter != null)
         {
             DrawStatus();
-            if (inventoryOpen) DrawInventory();
+            if (setup.Player.Progression.HasChoice) DrawLevelUp();
+            else if (inventoryOpen) DrawInventory();
             else { DrawControls(); DrawOptions(); }
         }
         GUI.matrix = previousMatrix;
@@ -332,16 +349,50 @@ public class GridPrototypeRunner : MonoBehaviour
 
     private void DrawStatus()
     {
-        string location = setup.Player.YPos >= 10 ? "CHAMBER 2" : setup.Player.YPos >= 9 ? "CONNECTING DOORWAY" : "CHAMBER 1";
+        string location = setup.Player.YPos >= 19 ? "CHAMBER 3 — KNIGHT" : setup.Player.YPos == 18 ? "KNIGHT DOORWAY" :
+            setup.Player.YPos >= 10 ? "CHAMBER 2" : setup.Player.YPos >= 9 ? "CONNECTING DOORWAY" : "CHAMBER 1";
         GUI.Box(StatusRect, location);
         GUI.Label(new Rect(24, 42, 325, 26), "Hero " + setup.Player.CurrentHealth + "/" + setup.Player.MaxHealth +
             " HP   Armor " + setup.Player.Armor + "   Turn " + encounter.TurnNumber, labelStyle);
-        Enemy localEnemy = setup.Player.YPos >= 10 ? setup.SecondEnemy : setup.Enemy;
+        Enemy localEnemy = setup.Player.YPos >= 19 ? setup.Knight : setup.Player.YPos >= 10 ? setup.SecondEnemy : setup.Enemy;
         GUI.Label(new Rect(24, 70, 325, 26), localEnemy.IsAlive ? localEnemy.Name + " " + localEnemy.CurrentHealth +
             "/" + localEnemy.MaxHealth + " HP" : "Chamber enemy defeated", labelStyle);
-        GUI.Label(new Rect(24, 98, 325, 26), !setup.Player.IsAlive ? "DEFEATED — restart to try again" :
+        PlayerProgression progression = setup.Player.Progression;
+        GUI.Label(new Rect(24, 98, 325, 26), "Level " + progression.Level + "    XP " + progression.Experience + "/" + progression.ExperienceToNextLevel, labelStyle);
+        GUI.Label(new Rect(24, 126, 325, 26), "STR " + setup.Player.Strength + "   AGI " + setup.Player.Agility + "   CON " + setup.Player.Constitution, labelStyle);
+        GUI.Label(new Rect(24, 154, 325, 26), !setup.Player.IsAlive ? "DEFEATED — restart to try again" :
+            progression.HasChoice ? "LEVEL UP — choose one card" :
             targeting ? "AIM: green target valid; red blocked/out of range" : encounter.IsOver ? "ROOM CLEARED — keep exploring" : "YOUR TURN", labelStyle);
-        GUI.Label(new Rect(24, 130, 325, 78), encounter.LastAction, labelStyle);
+        GUI.Label(new Rect(24, 182, 325, 78), encounter.LastAction, labelStyle);
+    }
+
+    private void DrawLevelUp()
+    {
+        PlayerProgression progression = setup.Player.Progression;
+        int version = progression.OfferVersion;
+        var offers = new List<UpgradeCard>(progression.Offers);
+        Rect panel = new Rect((UiWidth - 860) * 0.5f, (UiHeight - 340) * 0.5f, 860, 340);
+        GUI.Box(panel, "LEVEL " + progression.Level + " — CHOOSE ONE UPGRADE");
+        GUI.Label(new Rect(panel.x + 20, panel.y + 34, 820, 45),
+            "Movement, attacks and items wait until you choose. Choosing costs no turn.", labelStyle);
+        for (int i = 0; i < offers.Count; i++)
+        {
+            float x = panel.x + 20 + i * 280;
+            GUI.Box(new Rect(x, panel.y + 85, 260, 210), "");
+            GUI.Label(new Rect(x + 14, panel.y + 100, 232, 42), offers[i].Title, labelStyle);
+            GUI.Label(new Rect(x + 14, panel.y + 148, 232, 82), offers[i].Description, labelStyle);
+            bool enabled = GUI.enabled;
+            GUI.enabled = enabled && !AnimationBusy;
+            if (GUI.Button(new Rect(x + 14, panel.y + 245, 232, 36), "Choose", buttonStyle))
+            {
+                encounter.TryChooseUpgrade(i, version);
+                targeting = false;
+                inventoryOpen = false;
+            }
+            GUI.enabled = enabled;
+        }
+        GUI.Label(new Rect(panel.x + 20, panel.y + 303, 820, 30),
+            AnimationBusy ? "Finishing the current animation…" : "One card per level. Upgrades last for this run.", labelStyle);
     }
 
     private void DrawControls()

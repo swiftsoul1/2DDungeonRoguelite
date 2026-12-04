@@ -21,11 +21,19 @@ public sealed class SkeletonSpriteAnimator : IDisposable
     private float walkElapsed = 1;
     public bool Busy { get { return timeline.Busy; } }
 
-    public SkeletonSpriteAnimator(Enemy enemy, SpriteRenderer view, Texture2D atlas, bool hasShotRow = false, LivingEntity target = null)
+    public SkeletonSpriteAnimator(Enemy enemy, SpriteRenderer view, Texture2D atlas, bool hasShotRow = false, LivingEntity target = null, float[] groundPivots = null, int[] rowEdges = null)
     {
         this.enemy = enemy; this.view = view;
         this.target = target; this.hasShotRow = hasShotRow;
         int rows = hasShotRow ? 6 : 5;
+        if (groundPivots != null && groundPivots.Length != rows) throw new ArgumentException("Ground pivots must match action rows.");
+        if (rowEdges != null)
+        {
+            if (rowEdges.Length != rows + 1 || rowEdges[0] != 0 || rowEdges[rows] != atlas.height)
+                throw new ArgumentException("Frame row edges must span the full atlas.");
+            for (int i = 1; i < rowEdges.Length; i++)
+                if (rowEdges[i] <= rowEdges[i - 1]) throw new ArgumentException("Frame rows must have positive height.");
+        }
         frames = new Sprite[rows, 4];
         Texture2D daggerPatch = hasShotRow ? Resources.Load<Texture2D>("DungeonPrototype/Art/skeleton-archer-dagger-patch-v2") : null;
         if (daggerPatch != null && (daggerPatch.width != atlas.width || daggerPatch.height != atlas.height))
@@ -39,7 +47,8 @@ public sealed class SkeletonSpriteAnimator : IDisposable
             {
                 int left = col * atlas.width / 4, right = (col + 1) * atlas.width / 4;
                 int bottom = (rows - 1 - row) * atlas.height / rows, top = (rows - row) * atlas.height / rows;
-                float groundPivot = hasShotRow ? ArcherGroundPivots[row] : 0.08f;
+                if (rowEdges != null) { bottom = atlas.height - rowEdges[row + 1]; top = atlas.height - rowEdges[row]; }
+                float groundPivot = groundPivots != null ? groundPivots[row] : hasShotRow ? ArcherGroundPivots[row] : 0.08f;
                 // Isolate the revision to the four melee poses and third death pose.
                 // Keep all other approved pixels, especially the anchored idle source.
                 Texture2D source = daggerPatch != null && (row == 2 || (row == 4 && col == 2)) ? daggerPatch : atlas;
@@ -51,7 +60,7 @@ public sealed class SkeletonSpriteAnimator : IDisposable
         Rect idleRect = frames[0, 0].rect;
         int legHeight = Mathf.RoundToInt(idleRect.height * 0.34f);
         float pixelsPerUnit = frames[0, 0].pixelsPerUnit;
-        float idlePivot = hasShotRow ? ArcherGroundPivots[0] : 0.08f;
+        float idlePivot = groundPivots != null ? groundPivots[0] : hasShotRow ? ArcherGroundPivots[0] : 0.08f;
         idleLegs = Sprite.Create(atlas, new Rect(idleRect.x, idleRect.y, idleRect.width, legHeight),
             new Vector2(0.5f, idleRect.height * idlePivot / legHeight), pixelsPerUnit, 0, SpriteMeshType.FullRect);
         idleTorso = Sprite.Create(atlas, new Rect(idleRect.x, idleRect.y + legHeight, idleRect.width, idleRect.height - legHeight),

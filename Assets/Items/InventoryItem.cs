@@ -24,7 +24,7 @@ public abstract class InventoryItem : IInventoryItem
 
     protected bool CanUse(Player user)
     {
-        return user != null && user.IsAlive && Owner == user.Inventory && user.Inventory.Contains(this);
+        return user != null && user.IsAlive && !user.Progression.HasChoice && Owner == user.Inventory && user.Inventory.Contains(this);
     }
 
     public abstract bool TryUse(Player user, LivingEntity target, out string message);

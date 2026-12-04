@@ -6,6 +6,8 @@ public class GridEncounter
 {
     private readonly List<Enemy> enemies = new List<Enemy>();
     private readonly Func<Enemy, bool> canAct;
+    private readonly bool enableProgression;
+    private bool CanPlayerAct { get { return Player.IsAlive && !Player.Progression.HasChoice; } }
     public RoomGrid Grid { get; private set; }
     public Player Player { get; private set; }
     public IReadOnlyList<Enemy> Enemies { get { return enemies; } }
@@ -13,9 +15,10 @@ public class GridEncounter
     public string LastAction { get; private set; } = "Your turn. Move, attack, or wait.";
     public bool IsOver { get { return !Player.IsAlive || enemies.TrueForAll(enemy => !enemy.IsAlive); } }
 
-    public GridEncounter(RoomGrid grid, Player player, IEnumerable<Enemy> enemies, Func<Enemy, bool> canAct = null)
+    public GridEncounter(RoomGrid grid, Player player, IEnumerable<Enemy> enemies, Func<Enemy, bool> canAct = null, bool enableProgression = false)
     {
         this.canAct = canAct;
+        this.enableProgression = enableProgression;
         Grid = grid ?? throw new ArgumentNullException(nameof(grid));
         Player = player ?? throw new ArgumentNullException(nameof(player));
         if (!player.IsAlive || player.Grid != grid)
@@ -31,7 +34,7 @@ public class GridEncounter
 
     public bool TryStep(int dx, int dy)
     {
-        if (!Player.IsAlive || Math.Abs((long)dx) + Math.Abs((long)dy) != 1) return false;
+        if (!CanPlayerAct || Math.Abs((long)dx) + Math.Abs((long)dy) != 1) return false;
         int x = Player.XPos + dx;
         int y = Player.YPos + dy;
         if (Grid.TryMove(Player, x, y))
@@ -65,6 +68,7 @@ public class GridEncounter
 
     public bool TryInteractCell(int x, int y)
     {
+        if (!CanPlayerAct) return false;
         Enemy target = Grid.GetOccupant(x, y) as Enemy;
         if (target != null) return TryAttack(target);
         PropObject floorProp = Grid.GetOccupant(x, y) as PropObject;
@@ -88,7 +92,7 @@ public class GridEncounter
 
     public bool TryUseProp(PropObject prop)
     {
-        if (!Player.IsAlive || prop == null || prop.Grid != Grid) return false;
+        if (!CanPlayerAct || prop == null || prop.Grid != Grid) return false;
         string message;
         bool used = prop.TryInteract(Player, out message);
         LastAction = message;
@@ -98,6 +102,7 @@ public class GridEncounter
 
     public bool TryUseNearbyWallObject()
     {
+        if (!CanPlayerAct) return false;
         PropObject selected = null;
         // Gather unique adjacent floor props without assuming they occupy a single cell.
         for (int x = Player.XPos - 1; x <= (long)Player.XPos + Player.FootprintWidth; x++)
@@ -129,7 +134,7 @@ public class GridEncounter
 
     public bool TryUseItem(InventoryItem item)
     {
-        if (!Player.IsAlive || item == null || !Player.Inventory.Contains(item)) return false;
+        if (!CanPlayerAct || item == null || !Player.Inventory.Contains(item)) return false;
         string message;
         bool used = item.TryUse(Player, Player, out message);
         LastAction = message;
@@ -139,7 +144,7 @@ public class GridEncounter
 
     public bool TryUnequipWeapon()
     {
-        if (!Player.IsAlive || Player.EquippedWeapon == null) return false;
+        if (!CanPlayerAct || Player.EquippedWeapon == null) return false;
         Player.UnequipWeapon();
         LastAction = "Weapon unequipped.";
         FinishTurn();
@@ -148,7 +153,7 @@ public class GridEncounter
 
     public bool TryUnequipArmor()
     {
-        if (!Player.IsAlive || Player.EquippedArmor == null) return false;
+        if (!CanPlayerAct || Player.EquippedArmor == null) return false;
         Player.UnequipArmor();
         LastAction = "Armor unequipped.";
         FinishTurn();
@@ -158,7 +163,7 @@ public class GridEncounter
     public bool CanAttack(Enemy target)
     {
         Weapon weapon = Player.EquippedWeapon;
-        return !IsOver && enemies.Contains(target) && AttackRules.CanAttack(Grid, Player, target,
+        return CanPlayerAct && !IsOver && enemies.Contains(target) && AttackRules.CanAttack(Grid, Player, target,
             weapon == null ? 1 : weapon.Range, weapon != null && weapon.IsRanged);
     }
 
@@ -173,14 +178,25 @@ public class GridEncounter
             LastAction += " Enemy defeated.";
         }
         FinishTurn();
+        if (!target.IsAlive && enableProgression && Player.Progression.AwardKill(target))
+            LastAction += " +" + target.ExperienceReward + " XP.";
         return true;
     }
 
     public bool Wait()
     {
-        if (!Player.IsAlive) return false;
+        if (!CanPlayerAct) return false;
         LastAction = "You waited.";
         FinishTurn();
+        return true;
+    }
+
+    public bool TryChooseUpgrade(int index, int offerVersion)
+    {
+        if (index < 0 || index >= Player.Progression.Offers.Count) return false;
+        string title = Player.Progression.Offers[index].Title;
+        if (!Player.Progression.TryChooseCard(index, offerVersion)) return false;
+        LastAction = "Chose " + title + ".";
         return true;
     }
 

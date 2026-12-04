@@ -13,6 +13,9 @@ public class TestRoomSetup
     public Chest Chest { get; private set; }
     public Chest SecondChest { get; private set; }
     public Enemy SecondEnemy { get; private set; }
+    public CorruptedKnight Knight { get; private set; }
+    public Door KnightDoor { get; private set; }
+    public Chest KnightChest { get; private set; }
     public bool Connected { get; private set; }
     private readonly List<DungeonArea> areas = new List<DungeonArea>();
     public IReadOnlyList<DungeonArea> Areas { get { return areas.AsReadOnly(); } }
@@ -21,17 +24,20 @@ public class TestRoomSetup
 
     private TestRoomSetup() { }
 
-    public static TestRoomSetup Create(bool largeEnemy = false, bool rangedEnemy = false, bool connected = false)
+    public static TestRoomSetup Create(bool largeEnemy = false, bool rangedEnemy = false, bool connected = false, bool knightRoom = false, bool progression = false)
     {
         TestRoomSetup setup = new TestRoomSetup();
+        if (knightRoom && !connected) throw new ArgumentException("The knight room requires connected mode.");
         setup.Connected = connected;
-        setup.Room = new Room(1, 12, connected ? 19 : 10);
+        setup.Room = new Room(1, 12, knightRoom ? 28 : connected ? 19 : 10);
         RoomGrid grid = setup.Room.Grid;
         for (int x = 0; x < grid.Width; x++)
             for (int y = 0; y < grid.Height; y++)
                 grid.TrySetBlocked(x, y, x == 0 || y == 0 || x == grid.Width - 1 || y == grid.Height - 1);
         if (connected)
             for (int x = 1; x < grid.Width - 1; x++) grid.TrySetBlocked(x, 9, true);
+        if (knightRoom)
+            for (int x = 1; x < grid.Width - 1; x++) grid.TrySetBlocked(x, 18, true);
 
         setup.Player = new Player("Hero", 4, 3, 30, 5);
         setup.Enemy = new Enemy(rangedEnemy ? "Skeletal archer" : largeEnemy ? "Large skeletal sentinel" : "Bone-club skeleton", 7, 6,
@@ -81,12 +87,31 @@ public class TestRoomSetup
             if (!grid.TryMount(lamp)) throw new InvalidOperationException("Chamber lamp placement failed.");
             setup.lamps.Add(lamp);
         }
+        if (knightRoom)
+        {
+            setup.KnightDoor = new Door("Knight chamber door", 5, 18, WallFacing.North, 2);
+            if (!grid.TryMount(setup.KnightDoor)) throw new InvalidOperationException("Knight door placement failed.");
+            setup.Knight = new CorruptedKnight(7, 24);
+            setup.Room.AddNPC(setup.Knight);
+            var thirdArea = new DungeonArea(3, 19, 26);
+            thirdArea.AddEnemy(setup.Knight);
+            setup.areas.Add(thirdArea);
+            roster.Add(setup.Knight);
+            setup.KnightChest = new Chest("Knight chamber chest", 2, 23, new InventoryItem[] {
+                new Consumable("consumable.knight_draught", "Knight chamber draught", 12, 2)
+            });
+            setup.Room.AddProp(setup.KnightChest);
+            setup.Room.AddProp(new BlockingProp("Knight chamber crate", 8, 21));
+            var lamp = new WallProp("Knight chamber lamp", 8, 27, WallFacing.North);
+            if (!grid.TryMount(lamp)) throw new InvalidOperationException("Knight lamp placement failed.");
+            setup.lamps.Add(lamp);
+        }
         setup.Encounter = new GridEncounter(grid, setup.Player, roster, enemy => {
             foreach (DungeonArea area in setup.areas) area.Observe(setup.Player);
             foreach (DungeonArea area in setup.areas)
                 if (area.Owns(enemy)) return area.Awakened;
             return false;
-        });
+        }, progression);
         return setup;
     }
 }
