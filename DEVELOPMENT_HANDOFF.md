@@ -63,3 +63,9 @@ Original chat: Unity C# Dungeon Port. Local repo: C:\Users\User\Documents\GitHub
 
 ## Approved art direction (2026-12-03)
 User wants Cult of the Lamb character stylization, Dark Souls gothic atmosphere, and Shining Force retro tactical RPG presentation. Original designs, not copied characters. Three-quarter overhead pixel art, expressive oversized silhouettes, early-2000s RPG feel, charcoal/violet/crimson/aged bronze/bone palette, readable neutral sprite lighting with dynamic Unity lighting. Approve an in-game mockup before mass production; match actual sprites to approved mockup and verify in Unity. Asset scope: player animations, 10 enemies, 3 bosses, modular tiles/walls/stairs/doors, props, equipment icons, effects, UI. Preserve multi-tile boss footprints and grid readability. Art and animation are required for completion. No artwork generated in this pass.
+
+## 2026-12-04 — descent preparation safety
+- 1d52c6b/6af2953: validate inventory ownership, capacity and consumable state before moving any items. Preserve equipped references and health on successful transfer; rejected validation leaves source unchanged.
+- 3fdb99c: assemble candidate floor and transfer progress before disposing old scene; advance seed and floor only after successful model preparation. N no longer increments counters in advance. Rendering exceptions after model commit are not rolled back; mode/restart settings are not transactional.
+- 148ca42: extend floor transfer editor check with insufficient-capacity rejection and source health/equipment/inventory preservation.
+- Read back all four files from branch and inspected changed methods. No C# compiler or Unity tests executed. Next: run editor suites, audit authored chest tests and branching wall visuals; then improve render failure recovery. Prior discard confirmation commit 05f6ae1 remains in branch. Main and laptop untouched.
