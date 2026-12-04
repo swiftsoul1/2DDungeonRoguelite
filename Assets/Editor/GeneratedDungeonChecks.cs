@@ -121,6 +121,14 @@ public static class GeneratedDungeonChecks
         Require(a.EquipWeapon(weapon)&&a.EquipArmor(armor),"Initial equipment");
         a.TakeDamage(10);
         int health=a.CurrentHealth;
+        var tooSmall = new Player("Small",0,0,30,5,inventoryCapacity:1);
+        bool rejected = false;
+        try { tooSmall.CarryProgressFrom(a); }
+        catch (InvalidOperationException) { rejected = true; }
+        Require(rejected && a.Inventory.Items.Count == 3 && tooSmall.Inventory.Items.Count == 0,
+            "Rejected transfer preserves inventory");
+        Require(a.EquippedWeapon == weapon && a.EquippedArmor == armor && a.CurrentHealth == health,
+            "Rejected transfer preserves equipment and health");
         b.CarryProgressFrom(a);
         Require(b.CurrentHealth==health,"Carry health");
         Require(b.EquippedWeapon==weapon && b.EquippedArmor==armor,"Carry equipment");
