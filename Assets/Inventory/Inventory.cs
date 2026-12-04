@@ -38,6 +38,24 @@ public class Inventory
         return true;
     }
 
+    // Validate the entire transfer before changing either inventory.
+    internal bool TryTransferAllTo(Inventory destination)
+    {
+        if (destination == null || destination == this || destination.items.Count != 0 ||
+            items.Count > destination.Capacity) return false;
+        foreach (var item in items)
+            if (item == null || item.Owner != this ||
+                (item is Consumable consumable && consumable.UsesRemaining == 0)) return false;
+        foreach (var item in items)
+        {
+            owner.OnItemRemoved(item);
+            item.Owner = destination;
+            destination.items.Add(item);
+        }
+        items.Clear();
+        return true;
+    }
+
     public bool TryRemove(InventoryItem item)
     {
         if (item == null || item.Owner != this || !items.Remove(item)) return false;
