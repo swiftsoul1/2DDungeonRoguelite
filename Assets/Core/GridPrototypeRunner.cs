@@ -77,7 +77,27 @@ public class GridPrototypeRunner : MonoBehaviour
 
     private void BuildRoom(Player previous = null)
     {
-        if (previous == null) floorNumber = 1;
+        int nextFloor = previous == null ? 1 : floorNumber + 1;
+        int nextSeed = previous == null ? seed : unchecked(seed + 1);
+        TestRoomSetup candidate;
+        try
+        {
+            candidate = branching ? TestRoomSetup.CreateBranching(nextSeed, roomCount, nextFloor) :
+                generated ? TestRoomSetup.CreateGenerated(nextSeed, roomCount, nextFloor) :
+                TestRoomSetup.Create(largeEnemy, rangedEnemy, true);
+            if (previous != null) candidate.Player.CarryProgressFrom(previous);
+        }
+        catch (Exception exception)
+        {
+            if (encounter == null) loadError = "The test room could not be assembled. Check the Console.";
+            else feedback = "Could not assemble next room; current room retained.";
+            Debug.LogException(exception);
+            return;
+        }
+        setup = candidate;
+        floorNumber = nextFloor;
+        seed = nextSeed;
+        loadError = null;
         foreach (SkeletonSpriteAnimator animation in enemyAnimations.Values) animation.Dispose();
         enemyAnimations.Clear();
         if (atmosphere != null) { atmosphere.Dispose(); atmosphere = null; }
@@ -96,13 +116,6 @@ public class GridPrototypeRunner : MonoBehaviour
         targeting = false;
         inventoryScroll = Vector2.zero;
         pendingDiscard = null;
-        try { setup = branching ? TestRoomSetup.CreateBranching(seed, roomCount, floorNumber) : generated ? TestRoomSetup.CreateGenerated(seed, roomCount, floorNumber) : TestRoomSetup.Create(largeEnemy, rangedEnemy, true); if (previous != null) setup.Player.CarryProgressFrom(previous); loadError = null; }
-        catch (Exception exception)
-        {
-            loadError = "The test room could not be assembled. Check the Console for details.";
-            Debug.LogException(exception);
-            return;
-        }
         encounter = setup.Encounter;
         visualRoot = new GameObject("Generated Test Room").transform;
         RoomGrid grid = setup.Room.Grid;
@@ -201,7 +214,7 @@ public class GridPrototypeRunner : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.I)) { pendingDiscard = null; targeting = false; inventoryOpen = !inventoryOpen; return; }
         if (Input.GetKeyDown(KeyCode.R)) { BuildRoom(); return; }
         if (Input.GetKeyDown(KeyCode.G)) { branching = false; generated = true; seed = unchecked(seed + 1); BuildRoom(); return; }
-        if (Input.GetKeyDown(KeyCode.N) && generated && encounter != null && setup.CanDescend) { floorNumber++; seed = unchecked(seed + 1); BuildRoom(setup.Player); return; }
+        if (Input.GetKeyDown(KeyCode.N) && generated && encounter != null && setup.CanDescend) { BuildRoom(setup.Player); return; }
         if (Input.GetKeyDown(KeyCode.B)) { branching = true; generated = true; seed = unchecked(seed + 1); BuildRoom(); return; }
         if (Input.GetKeyDown(KeyCode.T)) { branching = false; generated = false; BuildRoom(); return; }
         if (inventoryOpen)
