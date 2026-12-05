@@ -194,6 +194,17 @@ public static class GeneratedDungeonChecks
         Debug.Log("Partial loot checks passed.");
     }
 
+    [MenuItem("Dungeon/Run All Generation Checks")]
+    public static void RunAll()
+    {
+        Run();
+        RunBranching();
+        RunAdvanced();
+        RunTransfer();
+        RunPartialLoot();
+        Debug.Log("All generation and progression checks passed.");
+    }
+
     private static void Require(bool condition, string message)
     {
         if (!condition) throw new InvalidOperationException("Generated dungeon check failed: " + message);
