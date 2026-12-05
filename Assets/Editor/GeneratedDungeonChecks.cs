@@ -140,19 +140,41 @@ public static class GeneratedDungeonChecks
     [MenuItem("Dungeon/Check Advanced Floors")]
     public static void RunAdvanced()
     {
+        int checkedCount = 0;
         foreach(int floor in new[]{1,5,10,31})
-        for(int seed=0;seed<20;seed++)
+        for(int count=2;count<=12;count++)
+        for(int seed=-10;seed<10;seed++)
         foreach(bool branching in new[]{false,true})
         {
-            var setup=branching?TestRoomSetup.CreateBranching(seed,4,floor):TestRoomSetup.CreateGenerated(seed,4,floor);
+            var setup=branching?TestRoomSetup.CreateBranching(seed,count,floor):TestRoomSetup.CreateGenerated(seed,count,floor);
             var grid=setup.Room.Grid;
             Require(!grid.IsBlocked(setup.ExitX,setup.ExitY)&&grid.GetOccupant(setup.ExitX,setup.ExitY)==null,"Free exit");
             Require(!setup.CanDescend,"Uncleared exit");
-            var boss=setup.Encounter.Enemies[3];
+            var boss=setup.Encounter.Enemies[count-1];
             Require(boss.FootprintWidth==(floor%5==0?2:1),"Guardian footprint");
             Require(boss.Grid==grid,"Guardian placement");
+            Require(setup.Areas[count-1].Contains(boss),"Guardian in final area");
+            foreach(var fixture in grid.WallObjects)
+                if(fixture is Door door) Require(door.TryOpen(),"Advanced door opens");
+            var visited = new HashSet<(int,int)>();
+            var queue = new Queue<(int,int)>();
+            var start = (setup.Player.XPos,setup.Player.YPos);
+            visited.Add(start); queue.Enqueue(start);
+            int[] dx={1,-1,0,0},dy={0,0,1,-1};
+            while(queue.Count>0)
+            {
+                var p=queue.Dequeue();
+                for(int d=0;d<4;d++)
+                {
+                    int x=p.Item1+dx[d],y=p.Item2+dy[d];
+                    if(grid.IsBlocked(x,y)||grid.GetOccupant(x,y) is PropObject||!visited.Add((x,y))) continue;
+                    queue.Enqueue((x,y));
+                }
+            }
+            Require(visited.Contains((setup.ExitX,setup.ExitY)),"Exit reachable after combat");
+            checkedCount++;
         }
-        Debug.Log("Advanced floor checks passed: 160.");
+        Debug.Log("Advanced floor checks passed: " + checkedCount);
     }
 
     [MenuItem("Dungeon/Check Partial Loot")]
