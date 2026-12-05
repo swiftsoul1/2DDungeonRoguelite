@@ -69,3 +69,8 @@ User wants Cult of the Lamb character stylization, Dark Souls gothic atmosphere,
 - 3fdb99c: assemble candidate floor and transfer progress before disposing old scene; advance seed and floor only after successful model preparation. N no longer increments counters in advance. Rendering exceptions after model commit are not rolled back; mode/restart settings are not transactional.
 - 148ca42: extend floor transfer editor check with insufficient-capacity rejection and source health/equipment/inventory preservation.
 - Read back all four files from branch and inspected changed methods. No C# compiler or Unity tests executed. Next: run editor suites, audit authored chest tests and branching wall visuals; then improve render failure recovery. Prior discard confirmation commit 05f6ae1 remains in branch. Main and laptop untouched.
+
+## 2026-12-05 — generation regression expansion
+- ecc901d: advanced matrix now covers both layouts, all room counts 2–12, seeds -10 through 9, floors 1/5/10/31 (1,760 cases). Checks final guardian area, door opening and exit reachability ignoring live enemies but not blocking props. Existing 440 basic cases retained (2,200 total configurations).
+- 8245ad4: Dungeon > Run All Generation Checks runs linear, branching, advanced, transfer and partial-loot suites in sequence; fails on first exception.
+- Read back committed editor source and checked presence of matrix, reachability assertion and aggregate entry point. Environment has no dotnet, mcs, csc or Unity executable; zero C# tests executed. Next run aggregate menu in Unity and fix any failures before adding new mechanics. Main and laptop untouched.
