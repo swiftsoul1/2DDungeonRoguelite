@@ -194,6 +194,30 @@ public static class GeneratedDungeonChecks
         Debug.Log("Partial loot checks passed.");
     }
 
+    [MenuItem("Dungeon/Check Starter Supplies")]
+    public static void RunStarterSupplies()
+    {
+        foreach (bool branching in new[]{false,true})
+        {
+            var setup = branching ? TestRoomSetup.CreateBranching(0,2) : TestRoomSetup.CreateGenerated(0,2);
+            var player = setup.Player;
+            var chest = setup.Chest;
+            Require(chest.RemainingItems == 4, "Four starter supplies");
+            Require(setup.Room.Grid.TryMove(player, chest.XPos+1, chest.YPos), "Approach starter chest");
+            string message;
+            Require(chest.TryInteract(player,out message), "Collect starter supplies");
+            int melee=0, ranged=0, armor=0, healing=0;
+            foreach (var item in player.Inventory.Items)
+            {
+                if (item is Weapon weapon) { if (weapon.IsRanged) ranged++; else melee++; }
+                else if (item is Armor) armor++;
+                else if (item is Consumable) healing++;
+            }
+            Require(melee==1 && ranged==1 && armor==1 && healing==1, "Starter loadout parity");
+        }
+        Debug.Log("Starter supply checks passed.");
+    }
+
     [MenuItem("Dungeon/Run All Generation Checks")]
     public static void RunAll()
     {
@@ -202,6 +226,7 @@ public static class GeneratedDungeonChecks
         RunAdvanced();
         RunTransfer();
         RunPartialLoot();
+        RunStarterSupplies();
         Debug.Log("All generation and progression checks passed.");
     }
 
