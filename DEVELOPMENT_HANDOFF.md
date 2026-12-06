@@ -74,3 +74,7 @@ User wants Cult of the Lamb character stylization, Dark Souls gothic atmosphere,
 - ecc901d: advanced matrix now covers both layouts, all room counts 2–12, seeds -10 through 9, floors 1/5/10/31 (1,760 cases). Checks final guardian area, door opening and exit reachability ignoring live enemies but not blocking props. Existing 440 basic cases retained (2,200 total configurations).
 - 8245ad4: Dungeon > Run All Generation Checks runs linear, branching, advanced, transfer and partial-loot suites in sequence; fails on first exception.
 - Read back committed editor source and checked presence of matrix, reachability assertion and aggregate entry point. Environment has no dotnet, mcs, csc or Unity executable; zero C# tests executed. Next run aggregate menu in Unity and fix any failures before adding new mechanics. Main and laptop untouched.
+
+## 2026-12-06 — starter equipment parity
+- 6482433: restored copper shortbow in linear starting chest; authored, linear and branching modes now offer melee, ranged, armor and healing starter supplies.
+- 893411e: added Dungeon > Check Starter Supplies to aggregate suite; two layout cases check adjacent interaction, collection and equipment categories. Read back source and verified insertion. No Unity or C# tests executed. Next run aggregate suite in Unity; prioritize fixing failures over expanding content. Main and laptop untouched.
