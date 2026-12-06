@@ -149,6 +149,7 @@ public class TestRoomSetup
             if (i == 0)
             {
                 loot.Add(new Weapon("weapon.copper_blade", "Copper-edged blade", 6, 2));
+                loot.Add(new Weapon("weapon.shortbow", "Copper shortbow", 4, 1, 5));
                 loot.Add(new Armor("armor.iron_vest", "Iron vest", 2));
             }
             loot.Add(i == 0 ? (InventoryItem)new Consumable("consumable.healing_draught", "Healing draught", 8, 2) : GenerateReward(random, floor));
