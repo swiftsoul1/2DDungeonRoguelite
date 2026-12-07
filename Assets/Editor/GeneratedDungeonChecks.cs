@@ -102,6 +102,18 @@ public static class GeneratedDungeonChecks
                 Require(visited.Contains((area.MinX+3,area.MinY+3)),"Branch chamber reachable");
             var other=new BranchingDungeonLayout(seed,count);
             var layout=new BranchingDungeonLayout(seed,count);
+            var unique = new HashSet<(int,int)>();
+            for(int i=0;i<count;i++)
+            {
+                var chamber = layout.Chambers[i];
+                Require(unique.Add((chamber.X,chamber.Y)), "Unique chamber coordinates");
+                Require(i==0 ? chamber.Parent==-1 : chamber.Parent>=0 && chamber.Parent<i, "Parent precedes child");
+                if(i>0)
+                {
+                    var parent=layout.Chambers[chamber.Parent];
+                    Require(Math.Abs(chamber.X-parent.X)+Math.Abs(chamber.Y-parent.Y)==1,"Cardinal parent adjacency");
+                }
+            }
             for(int i=0;i<count;i++)
                 Require(layout.Chambers[i].X==other.Chambers[i].X && layout.Chambers[i].Y==other.Chambers[i].Y && layout.Chambers[i].Parent==other.Chambers[i].Parent,"Branch seed reproducibility");
             checkedCount++;
@@ -154,6 +166,16 @@ public static class GeneratedDungeonChecks
             Require(boss.FootprintWidth==(floor%5==0?2:1),"Guardian footprint");
             Require(boss.Grid==grid,"Guardian placement");
             Require(setup.Areas[count-1].Contains(boss),"Guardian in final area");
+            var finalArea = setup.Areas[count-1];
+            Require(boss.XPos >= finalArea.MinX && (long)boss.XPos + boss.FootprintWidth - 1 <= finalArea.MaxX && boss.YPos >= finalArea.MinY && (long)boss.YPos + boss.FootprintHeight - 1 <= finalArea.MaxY, "Entire guardian footprint in final area");
+            Require(boss.FootprintHeight == (floor%5==0?2:1), "Guardian height");
+            foreach(var enemy in setup.Encounter.Enemies)
+            {
+                Require(enemy.Grid == grid, "Enemy mounted");
+                for(int x=enemy.XPos;x<enemy.XPos+enemy.FootprintWidth;x++)
+                for(int y=enemy.YPos;y<enemy.YPos+enemy.FootprintHeight;y++)
+                    Require(!grid.IsBlocked(x,y) && grid.GetOccupant(x,y)==enemy,"Enemy footprint occupancy");
+            }
             foreach(var fixture in grid.WallObjects)
                 if(fixture is Door door) Require(door.TryOpen(),"Advanced door opens");
             var visited = new HashSet<(int,int)>();
@@ -204,6 +226,7 @@ public static class GeneratedDungeonChecks
             var chest = setup.Chest;
             Require(chest.RemainingItems == 4, "Four starter supplies");
             Require(setup.Room.Grid.TryMove(player, chest.XPos+1, chest.YPos), "Approach starter chest");
+            Require(setup.Room.Grid.AreAdjacent(player,chest), "Starter chest adjacency");
             string message;
             Require(chest.TryInteract(player,out message), "Collect starter supplies");
             int melee=0, ranged=0, armor=0, healing=0;
