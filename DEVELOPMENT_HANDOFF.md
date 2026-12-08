@@ -82,3 +82,7 @@ User wants Cult of the Lamb character stylization, Dark Souls gothic atmosphere,
 ## 2026-12-07 — topology and occupancy regression invariants
 - 503f169: branching checks now assert unique lattice coordinates, parent ordering and cardinal adjacency. Advanced floor checks assert entire final enemy footprint inside its chamber, expected height, and every enemy footprint cell is unblocked and occupied by that enemy. Starter check explicitly verifies chest adjacency.
 - Read back committed source and confirmed all seven new assertion labels. No C# compilation or Unity execution performed; matrix remains 2,200 configurations, not passed tests. No gameplay or seed changes. Next run aggregate suite in Unity and resolve failures; avoid expanding unverified mechanics. Main and laptop untouched.
+
+## 2026-12-08 — reproducible generation diagnostics
+- 9f03030: advanced matrix now reports seed, room count, floor and layout mode on any exception, preserving the original exception. Added reachability assertion for every chamber, not only the exit, across all 1,760 advanced cases.
+- Exact committed editor source readback matched intended content. No C# or Unity tests executed. Matrix size unchanged (2,200 total generation configurations). No gameplay or seed changes. Next run aggregate editor checks and use the reported configuration to reproduce failures before expanding mechanics. Main and laptop untouched.
