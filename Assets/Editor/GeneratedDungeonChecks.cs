@@ -158,6 +158,8 @@ public static class GeneratedDungeonChecks
         for(int seed=-10;seed<10;seed++)
         foreach(bool branching in new[]{false,true})
         {
+            try
+            {
             var setup=branching?TestRoomSetup.CreateBranching(seed,count,floor):TestRoomSetup.CreateGenerated(seed,count,floor);
             var grid=setup.Room.Grid;
             Require(!grid.IsBlocked(setup.ExitX,setup.ExitY)&&grid.GetOccupant(setup.ExitX,setup.ExitY)==null,"Free exit");
@@ -194,7 +196,19 @@ public static class GeneratedDungeonChecks
                 }
             }
             Require(visited.Contains((setup.ExitX,setup.ExitY)),"Exit reachable after combat");
+            foreach (var area in setup.Areas)
+            {
+                bool reachable = false;
+                foreach (var cell in visited)
+                    if (cell.Item1 >= area.MinX && cell.Item1 <= area.MaxX && cell.Item2 >= area.MinY && cell.Item2 <= area.MaxY) { reachable = true; break; }
+                Require(reachable, "Every advanced chamber reachable");
+            }
             checkedCount++;
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException($"Advanced generation failed: seed={seed}, rooms={count}, floor={floor}, branching={branching}", ex);
+            }
         }
         Debug.Log("Advanced floor checks passed: " + checkedCount);
     }
