@@ -86,3 +86,7 @@ User wants Cult of the Lamb character stylization, Dark Souls gothic atmosphere,
 ## 2026-12-08 — reproducible generation diagnostics
 - 9f03030: advanced matrix now reports seed, room count, floor and layout mode on any exception, preserving the original exception. Added reachability assertion for every chamber, not only the exit, across all 1,760 advanced cases.
 - Exact committed editor source readback matched intended content. No C# or Unity tests executed. Matrix size unchanged (2,200 total generation configurations). No gameplay or seed changes. Next run aggregate editor checks and use the reported configuration to reproduce failures before expanding mechanics. Main and laptop untouched.
+
+## 2026-12-09 — shared structural reachability validation
+- a413621: consolidated three duplicated flood-fill traversals into ReachableCells in GeneratedDungeonChecks. Preserves cardinal traversal, ignores removable enemies, excludes props and blocked tiles, and checks the starting tile is open. All three generation suites use the same helper; no layout or seed changes.
+- Verified exact committed source readback and three call sites. Checked RoomGrid.IsBlocked and GetOccupant contracts. No C# or Unity executable available; zero runtime tests executed. Matrix remains 2,200 configurations. Next execute aggregate checks in Unity before expanding gameplay. Main and laptop untouched.
