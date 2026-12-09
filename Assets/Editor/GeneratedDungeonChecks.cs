@@ -35,21 +35,7 @@ public static class GeneratedDungeonChecks
                 Require(door.TryOpen(), "Open door");
             }
             Require(doors == count - 1, "Door count");
-            var visited = new HashSet<(int, int)>();
-            var queue = new Queue<(int, int)>();
-            queue.Enqueue((a.Player.XPos, a.Player.YPos));
-            visited.Add((a.Player.XPos, a.Player.YPos));
-            int[] dx = {1,-1,0,0}, dy = {0,0,1,-1};
-            while (queue.Count > 0)
-            {
-                var p = queue.Dequeue();
-                for (int i = 0; i < 4; i++)
-                {
-                    int x = p.Item1 + dx[i], y = p.Item2 + dy[i];
-                    if (grid.IsBlocked(x,y) || grid.GetOccupant(x,y) is PropObject || !visited.Add((x,y))) continue;
-                    queue.Enqueue((x,y));
-                }
-            }
+            var visited = ReachableCells(a);
             foreach (var area in a.Areas)
                 Require(visited.Contains((4,area.MinY + 1)), "Chamber reachable");
             for (int i = 0; i < count; i++)
@@ -83,21 +69,7 @@ public static class GeneratedDungeonChecks
                 doors++;
             }
             Require(doors==count-1,"Branch tree door count");
-            var visited=new HashSet<(int,int)>();
-            var queue=new Queue<(int,int)>();
-            var start=(setup.Player.XPos,setup.Player.YPos);
-            visited.Add(start); queue.Enqueue(start);
-            int[] dx={1,-1,0,0},dy={0,0,1,-1};
-            while(queue.Count>0)
-            {
-                var p=queue.Dequeue();
-                for(int d=0;d<4;d++)
-                {
-                    int x=p.Item1+dx[d],y=p.Item2+dy[d];
-                    if(grid.IsBlocked(x,y)||grid.GetOccupant(x,y) is PropObject||!visited.Add((x,y))) continue;
-                    queue.Enqueue((x,y));
-                }
-            }
+            var visited = ReachableCells(setup);
             foreach(var area in setup.Areas)
                 Require(visited.Contains((area.MinX+3,area.MinY+3)),"Branch chamber reachable");
             var other=new BranchingDungeonLayout(seed,count);
@@ -180,21 +152,7 @@ public static class GeneratedDungeonChecks
             }
             foreach(var fixture in grid.WallObjects)
                 if(fixture is Door door) Require(door.TryOpen(),"Advanced door opens");
-            var visited = new HashSet<(int,int)>();
-            var queue = new Queue<(int,int)>();
-            var start = (setup.Player.XPos,setup.Player.YPos);
-            visited.Add(start); queue.Enqueue(start);
-            int[] dx={1,-1,0,0},dy={0,0,1,-1};
-            while(queue.Count>0)
-            {
-                var p=queue.Dequeue();
-                for(int d=0;d<4;d++)
-                {
-                    int x=p.Item1+dx[d],y=p.Item2+dy[d];
-                    if(grid.IsBlocked(x,y)||grid.GetOccupant(x,y) is PropObject||!visited.Add((x,y))) continue;
-                    queue.Enqueue((x,y));
-                }
-            }
+            var visited = ReachableCells(setup);
             Require(visited.Contains((setup.ExitX,setup.ExitY)),"Exit reachable after combat");
             foreach (var area in setup.Areas)
             {
@@ -265,6 +223,30 @@ public static class GeneratedDungeonChecks
         RunPartialLoot();
         RunStarterSupplies();
         Debug.Log("All generation and progression checks passed.");
+    }
+
+    // Structural reachability ignores enemies (combat can remove them), but not props.
+    private static HashSet<(int,int)> ReachableCells(TestRoomSetup setup)
+    {
+        var grid = setup.Room.Grid;
+        var visited = new HashSet<(int,int)>();
+        var queue = new Queue<(int,int)>();
+        var start = (setup.Player.XPos, setup.Player.YPos);
+        Require(!grid.IsBlocked(start.Item1,start.Item2), "Traversal starts on open tile");
+        visited.Add(start);
+        queue.Enqueue(start);
+        int[] dx = {1,-1,0,0}, dy = {0,0,1,-1};
+        while (queue.Count > 0)
+        {
+            var p = queue.Dequeue();
+            for (int d=0;d<4;d++)
+            {
+                int x=p.Item1+dx[d], y=p.Item2+dy[d];
+                if (grid.IsBlocked(x,y) || grid.GetOccupant(x,y) is PropObject || !visited.Add((x,y))) continue;
+                queue.Enqueue((x,y));
+            }
+        }
+        return visited;
     }
 
     private static void Require(bool condition, string message)
