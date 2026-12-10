@@ -25,6 +25,8 @@ public static class GeneratedDungeonChecks
             }
             Require(a.Areas.Count == count && a.Encounter.Enemies.Count == count, "Roster");
             Require(a.Player.Grid == grid, "Player placement");
+            var closedReachable = ReachableCells(a);
+            Require(!closedReachable.Contains((a.ExitX,a.ExitY)), "Closed linear doors isolate exit");
             int doors = 0;
             foreach (WallProp prop in grid.WallObjects)
             {
@@ -33,6 +35,7 @@ public static class GeneratedDungeonChecks
                 doors++;
                 Require(!door.IsOpen && grid.IsBlocked(door.XPos, door.YPos), "Closed door");
                 Require(door.TryOpen(), "Open door");
+                Require(door.IsOpen && !grid.IsBlocked(door.XPos,door.YPos), "Open linear door clears anchor");
             }
             Require(doors == count - 1, "Door count");
             var visited = ReachableCells(a);
@@ -60,12 +63,16 @@ public static class GeneratedDungeonChecks
             var setup=TestRoomSetup.CreateBranching(seed,count);
             var grid=setup.Room.Grid;
             Require(setup.Areas.Count==count && setup.Encounter.Enemies.Count==count,"Branch roster");
+            var closedReachable = ReachableCells(setup);
+            Require(!closedReachable.Contains((setup.ExitX,setup.ExitY)), "Closed branching doors isolate exit");
             int doors=0;
             foreach(var fixture in grid.WallObjects)
             {
                 var door=fixture as Door;
                 if(door==null) continue;
+                Require(!door.IsOpen && grid.IsBlocked(door.XPos,door.YPos), "Closed branch door blocks anchor");
                 Require(door.TryOpen(),"Branch door opens");
+                Require(door.IsOpen && !grid.IsBlocked(door.XPos,door.YPos), "Open branch door clears anchor");
                 doors++;
             }
             Require(doors==count-1,"Branch tree door count");
