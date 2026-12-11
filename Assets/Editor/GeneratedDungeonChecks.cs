@@ -13,41 +13,48 @@ public static class GeneratedDungeonChecks
         for (int count = 2; count <= 12; count++)
         for (int seed = -10; seed < 10; seed++)
         {
-            var a = ProceduralDungeon.Create(seed, count);
-            var b = ProceduralDungeon.Create(seed, count);
-            var grid = a.Room.Grid;
-            var layout = new DungeonLayout(seed, count);
-            Require(grid.Width == layout.Width && grid.Height == layout.Height, "Dimensions");
-            for (int i = 0; i < count; i++)
+            try
             {
-                Require(a.Areas[i].MinY == layout.Chambers[i].Bottom + 1, "Area bottom");
-                Require(a.Areas[i].MaxY == layout.Chambers[i].Top - 1, "Area top");
+                var a = ProceduralDungeon.Create(seed, count);
+                var b = ProceduralDungeon.Create(seed, count);
+                var grid = a.Room.Grid;
+                var layout = new DungeonLayout(seed, count);
+                Require(grid.Width == layout.Width && grid.Height == layout.Height, "Dimensions");
+                for (int i = 0; i < count; i++)
+                {
+                    Require(a.Areas[i].MinY == layout.Chambers[i].Bottom + 1, "Area bottom");
+                    Require(a.Areas[i].MaxY == layout.Chambers[i].Top - 1, "Area top");
+                }
+                Require(a.Areas.Count == count && a.Encounter.Enemies.Count == count, "Roster");
+                Require(a.Player.Grid == grid, "Player placement");
+                var closedReachable = ReachableCells(a);
+                Require(!closedReachable.Contains((a.ExitX,a.ExitY)), "Closed linear doors isolate exit");
+                int doors = 0;
+                foreach (WallProp prop in grid.WallObjects)
+                {
+                    var door = prop as Door;
+                    if (door == null) continue;
+                    doors++;
+                    Require(!door.IsOpen && grid.IsBlocked(door.XPos, door.YPos), "Closed door");
+                    Require(door.TryOpen(), "Open door");
+                    Require(door.IsOpen && !grid.IsBlocked(door.XPos,door.YPos), "Open linear door clears anchor");
+                }
+                Require(doors == count - 1, "Door count");
+                var visited = ReachableCells(a);
+                foreach (var area in a.Areas)
+                    Require(visited.Contains((4,area.MinY + 1)), "Chamber reachable");
+                for (int i = 0; i < count; i++)
+                {
+                    var e = a.Encounter.Enemies[i];
+                    var other = b.Encounter.Enemies[i];
+                    Require(e.XPos == other.XPos && e.YPos == other.YPos && e.AttackRange == other.AttackRange, "Seed reproducibility");
+                }
+                checkedCount++;
             }
-            Require(a.Areas.Count == count && a.Encounter.Enemies.Count == count, "Roster");
-            Require(a.Player.Grid == grid, "Player placement");
-            var closedReachable = ReachableCells(a);
-            Require(!closedReachable.Contains((a.ExitX,a.ExitY)), "Closed linear doors isolate exit");
-            int doors = 0;
-            foreach (WallProp prop in grid.WallObjects)
+            catch (Exception ex)
             {
-                var door = prop as Door;
-                if (door == null) continue;
-                doors++;
-                Require(!door.IsOpen && grid.IsBlocked(door.XPos, door.YPos), "Closed door");
-                Require(door.TryOpen(), "Open door");
-                Require(door.IsOpen && !grid.IsBlocked(door.XPos,door.YPos), "Open linear door clears anchor");
+                throw new InvalidOperationException($"Linear generation failed: seed={seed}, rooms={count}", ex);
             }
-            Require(doors == count - 1, "Door count");
-            var visited = ReachableCells(a);
-            foreach (var area in a.Areas)
-                Require(visited.Contains((4,area.MinY + 1)), "Chamber reachable");
-            for (int i = 0; i < count; i++)
-            {
-                var e = a.Encounter.Enemies[i];
-                var other = b.Encounter.Enemies[i];
-                Require(e.XPos == other.XPos && e.YPos == other.YPos && e.AttackRange == other.AttackRange, "Seed reproducibility");
-            }
-            checkedCount++;
         }
         Debug.Log("Generated dungeon checks passed: " + checkedCount);
     }
@@ -60,42 +67,49 @@ public static class GeneratedDungeonChecks
         for (int count=2;count<=12;count++)
         for (int seed=-10;seed<10;seed++)
         {
-            var setup=TestRoomSetup.CreateBranching(seed,count);
-            var grid=setup.Room.Grid;
-            Require(setup.Areas.Count==count && setup.Encounter.Enemies.Count==count,"Branch roster");
-            var closedReachable = ReachableCells(setup);
-            Require(!closedReachable.Contains((setup.ExitX,setup.ExitY)), "Closed branching doors isolate exit");
-            int doors=0;
-            foreach(var fixture in grid.WallObjects)
+            try
             {
-                var door=fixture as Door;
-                if(door==null) continue;
-                Require(!door.IsOpen && grid.IsBlocked(door.XPos,door.YPos), "Closed branch door blocks anchor");
-                Require(door.TryOpen(),"Branch door opens");
-                Require(door.IsOpen && !grid.IsBlocked(door.XPos,door.YPos), "Open branch door clears anchor");
-                doors++;
-            }
-            Require(doors==count-1,"Branch tree door count");
-            var visited = ReachableCells(setup);
-            foreach(var area in setup.Areas)
-                Require(visited.Contains((area.MinX+3,area.MinY+3)),"Branch chamber reachable");
-            var other=new BranchingDungeonLayout(seed,count);
-            var layout=new BranchingDungeonLayout(seed,count);
-            var unique = new HashSet<(int,int)>();
-            for(int i=0;i<count;i++)
-            {
-                var chamber = layout.Chambers[i];
-                Require(unique.Add((chamber.X,chamber.Y)), "Unique chamber coordinates");
-                Require(i==0 ? chamber.Parent==-1 : chamber.Parent>=0 && chamber.Parent<i, "Parent precedes child");
-                if(i>0)
+                var setup=TestRoomSetup.CreateBranching(seed,count);
+                var grid=setup.Room.Grid;
+                Require(setup.Areas.Count==count && setup.Encounter.Enemies.Count==count,"Branch roster");
+                var closedReachable = ReachableCells(setup);
+                Require(!closedReachable.Contains((setup.ExitX,setup.ExitY)), "Closed branching doors isolate exit");
+                int doors=0;
+                foreach(var fixture in grid.WallObjects)
                 {
-                    var parent=layout.Chambers[chamber.Parent];
-                    Require(Math.Abs(chamber.X-parent.X)+Math.Abs(chamber.Y-parent.Y)==1,"Cardinal parent adjacency");
+                    var door=fixture as Door;
+                    if(door==null) continue;
+                    Require(!door.IsOpen && grid.IsBlocked(door.XPos,door.YPos), "Closed branch door blocks anchor");
+                    Require(door.TryOpen(),"Branch door opens");
+                    Require(door.IsOpen && !grid.IsBlocked(door.XPos,door.YPos), "Open branch door clears anchor");
+                    doors++;
                 }
+                Require(doors==count-1,"Branch tree door count");
+                var visited = ReachableCells(setup);
+                foreach(var area in setup.Areas)
+                    Require(visited.Contains((area.MinX+3,area.MinY+3)),"Branch chamber reachable");
+                var other=new BranchingDungeonLayout(seed,count);
+                var layout=new BranchingDungeonLayout(seed,count);
+                var unique = new HashSet<(int,int)>();
+                for(int i=0;i<count;i++)
+                {
+                    var chamber = layout.Chambers[i];
+                    Require(unique.Add((chamber.X,chamber.Y)), "Unique chamber coordinates");
+                    Require(i==0 ? chamber.Parent==-1 : chamber.Parent>=0 && chamber.Parent<i, "Parent precedes child");
+                    if(i>0)
+                    {
+                        var parent=layout.Chambers[chamber.Parent];
+                        Require(Math.Abs(chamber.X-parent.X)+Math.Abs(chamber.Y-parent.Y)==1,"Cardinal parent adjacency");
+                    }
+                }
+                for(int i=0;i<count;i++)
+                    Require(layout.Chambers[i].X==other.Chambers[i].X && layout.Chambers[i].Y==other.Chambers[i].Y && layout.Chambers[i].Parent==other.Chambers[i].Parent,"Branch seed reproducibility");
+                checkedCount++;
             }
-            for(int i=0;i<count;i++)
-                Require(layout.Chambers[i].X==other.Chambers[i].X && layout.Chambers[i].Y==other.Chambers[i].Y && layout.Chambers[i].Parent==other.Chambers[i].Parent,"Branch seed reproducibility");
-            checkedCount++;
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException($"Branching generation failed: seed={seed}, rooms={count}", ex);
+            }
         }
         Debug.Log("Branching dungeon checks passed: "+checkedCount);
     }
