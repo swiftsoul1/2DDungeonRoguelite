@@ -94,3 +94,7 @@ User wants Cult of the Lamb character stylization, Dark Souls gothic atmosphere,
 ## 2026-12-10 — closed-door isolation regression
 - 2e2041c: basic linear and branching suites now check that the exit is unreachable with all doors closed, and that opening each door clears its anchor tile. Branching also checks initial closed state and blocked anchor. Existing open-door reachability checks remain. Covers 440 basic configurations; no seed or gameplay changes.
 - Read latest layout and assembly source and verified exact committed editor source readback. No C# or Unity tests executed. Next run aggregate checks in Unity; prioritize actual failures before adding gameplay. Main and laptop untouched.
+
+## 2026-12-11 — basic generation failure diagnostics
+- 22dcf1c: linear and branching checks now wrap each configuration failure with layout, seed and room count, retaining the original exception. All 440 basic cases gain the same reproducibility context as advanced checks. No gameplay or matrix changes.
+- Exact committed editor source readback matched intended content. No C# compilation or Unity execution performed. Next execute aggregate checks in Unity; do not mistake source inspection for passing tests. Main and laptop untouched.
