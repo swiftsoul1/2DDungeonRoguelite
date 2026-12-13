@@ -98,3 +98,15 @@ User wants Cult of the Lamb character stylization, Dark Souls gothic atmosphere,
 ## 2026-12-11 — basic generation failure diagnostics
 - 22dcf1c: linear and branching checks now wrap each configuration failure with layout, seed and room count, retaining the original exception. All 440 basic cases gain the same reproducibility context as advanced checks. No gameplay or matrix changes.
 - Exact committed editor source readback matched intended content. No C# compilation or Unity execution performed. Next execute aggregate checks in Unity; do not mistake source inspection for passing tests. Main and laptop untouched.
+
+## 2026-12-13 — unattended validation entry point
+- df48619: GeneratedDungeonChecks.RunBatch invokes all six existing suites and emits DUNGEON_VALIDATION_PASS or DUNGEON_VALIDATION_FAIL with explicit editor exit code 0 or 1. Existing menu unchanged. Unity project version verified as 2021.3.10f1.
+- From a clean checkout with Unity closed, run in PowerShell (adjust editor path if installed elsewhere):
+  ```powershell
+  $editor = 'C:\Program Files\Unity\Hub\Editor\2021.3.10f1\Editor\Unity.exe'
+  $log = Join-Path $PWD.Path 'generation-validation.log'
+  $p = Start-Process -FilePath $editor -ArgumentList "-batchmode -nographics -projectPath `"$($PWD.Path)`" -executeMethod GeneratedDungeonChecks.RunBatch -logFile `"$log`"" -Wait -PassThru
+  $p.ExitCode
+  Select-String -Path $log -Pattern 'DUNGEON_VALIDATION_PASS|DUNGEON_VALIDATION_FAIL|error CS'
+  ```
+- Require exit code 0 AND explicit pass marker in a fresh log; compilation, licensing or startup failures may prevent the method from running. Do not add -quit; the method exits explicitly. No hosted CI or license configuration added. Exact editor source readback matched intended content; zero Unity tests executed. Next run this command and resolve failures. Main and laptop untouched.
