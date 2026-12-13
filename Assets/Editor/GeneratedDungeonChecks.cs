@@ -246,6 +246,24 @@ public static class GeneratedDungeonChecks
         Debug.Log("All generation and progression checks passed.");
     }
 
+    // Invoke with -batchmode -nographics -executeMethod GeneratedDungeonChecks.RunBatch.
+    // Explicit exit codes make this suitable for unattended local validation.
+    public static void RunBatch()
+    {
+        try
+        {
+            RunAll();
+            Debug.Log("DUNGEON_VALIDATION_PASS");
+            EditorApplication.Exit(0);
+        }
+        catch (Exception ex)
+        {
+            Debug.LogException(ex);
+            Debug.LogError("DUNGEON_VALIDATION_FAIL");
+            EditorApplication.Exit(1);
+        }
+    }
+
     // Structural reachability ignores enemies (combat can remove them), but not props.
     private static HashSet<(int,int)> ReachableCells(TestRoomSetup setup)
     {
